@@ -1,0 +1,45 @@
+{
+  "written": "2026-12-13T14:58:13+0000",
+  "slurm_job": "66495174",
+  "resource": {
+    "file": "progeny_mouse_top500.tsv",
+    "md5": "0eba3864d2f14894bdaac2031106b6d2",
+    "call": "decoupleR::get_progeny(organism = 'mouse', top = 500)",
+    "organism": "mouse",
+    "top": 500,
+    "clean_log": {
+      "edges_in": 7000,
+      "dropped_missing": 0,
+      "duplicated_pairs_collapsed": 0,
+      "duplicated_pairs_sign_conflict_dropped": 0,
+      "edges_out": 7000,
+      "sources_out": 14
+    }
+  },
+  "methods": {
+    "primary": "mlm",
+    "check": "ulm"
+  },
+  "minsize": 5,
+  "padj_threshold": 0.05,
+  "multiple_testing": "BH within each input column (comparison or sample) and method",
+  "inputs": {
+    "contrast": "DESeq2 Wald statistic (stat), all tested genes, no pre-filter",
+    "comparisons": {
+      "Neuron_AhrAgo_vs_Neuron_Ctrl": "comp_1",
+      "nonNeuron_AhrAgo_vs_nonNeuron_Ctrl": "comp_2",
+      "Neuron_Ctrl_vs_nonNeuron_Ctrl": "comp_3",
+      "Neuron_AhrAgo_vs_nonNeuron_AhrAgo": "comp_4"
+    },
+    "sample": "VST centred per gene (row mean subtracted), all samples",
+    "n_samples": 16,
+    "duplicate_symbols": "highest baseMean / VST mean kept"
+  },
+  "key_comparisons": ["comp_1", "comp_2", "comp_3", "comp_4"],
+  "n_top_pathways_per_key_comparison": 2,
+  "software": {
+    "R": "R version 4.5.0 (2025-04-11)",
+    "decoupleR": "2.16.0"
+  },
+  "runtime_s": 132.1
+}

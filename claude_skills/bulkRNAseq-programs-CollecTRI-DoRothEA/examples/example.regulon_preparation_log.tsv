@@ -1,0 +1,3 @@
+resource	edges_in	source_accessions	source_mapped	source_ambiguous	source_unmapped	target_accessions	target_mapped	target_ambiguous	target_unmapped	edges_translated	edges_dropped_unmapped	edges_out	clean_edges_in	clean_dropped_missing	clean_duplicated_pairs_collapsed	clean_duplicated_pairs_sign_conflict_dropped	clean_edges_out	clean_sources_out
+collectri	39961	228	223	5	0	1006	994	6	6	12226	170	39791	39791	0	21	0	39770	1108
+dorothea	29057	77	77	0	0	1657	1638	8	11	10267	56	29001	29001	0	13	0	28988	399

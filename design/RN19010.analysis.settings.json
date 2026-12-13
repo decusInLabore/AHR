@@ -157,6 +157,7 @@
         "Main_Analysis.html",
         "Coverage_Plots.html",
         "MultiQC.html",
+        "Pathway_TF_Activity.html",
         "GitHub_Repo.html"
       ],
       "modules": [
@@ -164,6 +165,11 @@
           "tab": "Coverage_Plots.html",
           "title": "Read coverage plots",
           "intro_html": "The coverage module shows the sequencing reads themselves along the AhR receptor, its target genes and the marker genes of the sorted cell types, so a result of the main analysis can be checked against the raw signal. It also holds the AhR pathway activation score and the eGFP-KASH sort-purity assessment, which flags one control library (nonNeuron_Ctrl_4) with a raised reporter read count. Start at the coverage of Cyp1a1 and Ahrr, the two induced targets."
+        },
+        {
+          "tab": "Pathway_TF_Activity.html",
+          "title": "Pathway and transcription-factor activity",
+          "intro_html": "The pathway and transcription-factor activity module infers signalling-pathway (PROGENy) and transcription-factor (CollecTRI, DoRothEA) activity from the coordinated change of each factor's target genes in the four comparisons; scores are inferred, not measured. In neurons the AhR agonist raises the inferred activity of 6 TFs (padj < 0.05), among them Ahr itself (score +3.77, padj 0.027, 135 targets), whose mouse regulon was recovered by translating UniProt accessions with the Ensembl 116 cross-references; PROGENy finds one pathway, EGFR, lower (score -3.13, padj 0.025). Between neurons and non-neuronal cells (vehicle) 264 TFs differ, 244 of them lower in neurons, and the enteric neuron TFs Phox2a and Tlx2 higher."
         }
       ],
       "tables": {

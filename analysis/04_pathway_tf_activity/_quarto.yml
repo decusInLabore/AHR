@@ -1,0 +1,72 @@
+# _quarto.yml - RN19010 pathway and TF activity book (skills bulkRNAseq-programs-decoupler,
+# general-html-report-style). Chapters from bulkRNAseq-programs-PROGENy-signaling and
+# bulkRNAseq-programs-CollecTRI-DoRothEA; book phase adds 04_activity_methods and 05_activity_downloads.
+# Keep the render list and the sidebar in the same order. Fresh render:
+# scripts_slurm/render_activity_book_RN19010.sh (never two renders at once - shared numbering registry).
+project:
+  type: website
+  output-dir: ../../../../html_local/04_pathway_tf_activity
+  render:
+    - Pathway_TF_Activity.qmd
+    - 02_progeny.qmd
+    - 03_tf_activity.qmd
+    - 04_activity_methods.qmd
+    - 05_activity_downloads.qmd
+
+metadata-files:
+  - ../report_authors.yml
+
+format:
+  html:
+    theme: [default, rn19010.theme.scss]
+    css: rn19010.report.style.css
+    embed-resources: true
+    code-fold: true
+    code-summary: "Show code"
+    code-tools: false
+    highlight-style: arrow
+    code-line-numbers: true
+    code-copy: true
+    df-print: kable
+    toc: true
+    toc-depth: 5
+    toc-title: Contents
+    toc-location: left
+    number-sections: false
+    output-ext: html
+
+execute:
+  echo: true
+  freeze: auto
+
+website:
+  title: "RN19010 pathway and transcription-factor activity"
+  favicon: logo.ico
+  search: false
+  page-footer:
+    left: "Computational Biology analysis: Stefan Boeing · Code: [decusInLabore/AHR](https://github.com/decusInLabore/AHR){target=\"_blank\"}"
+    right: "The Francis Crick Institute · Project RN19010 bulk RNA-seq · pathway and TF activity · [Main analysis](../01_main_analysis/Main_Analysis.html)"
+  sidebar:
+    style: docked
+    collapse-level: 99
+    logo: crick_logo.png
+    search: false
+    contents:
+      - section: "Overview"
+        contents:
+          - file: Pathway_TF_Activity.qmd
+            text: "Overview, inputs and resources"
+      - section: "Signalling pathways"
+        contents:
+          - file: 02_progeny.qmd
+            text: "PROGENy pathway activity"
+      - section: "Transcription factors"
+        contents:
+          - file: 03_tf_activity.qmd
+            text: "CollecTRI / DoRothEA TF activity"
+      - section: "Methods and downloads"
+        contents:
+          - file: 04_activity_methods.qmd
+            text: "Methods and reproducibility"
+          - file: 05_activity_downloads.qmd
+            text: "Downloads"

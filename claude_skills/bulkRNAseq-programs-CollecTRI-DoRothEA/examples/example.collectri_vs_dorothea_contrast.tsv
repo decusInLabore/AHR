@@ -1,0 +1,5 @@
+condition	n_shared_tfs	spearman_rho	spearman_p	frac_same_sign	n_sig_collectri_shared	n_sig_dorothea_shared	both_sig_same_direction	both_sig_opposite	sig_collectri_only	sig_dorothea_only	frac_collectri_sig_confirmed	label
+comp_1	244	0.142108719626284	0.0264399892231226	0.639344262295082	3	35	1	0	2	34	0.333333333333333	Neuron_AhrAgo_vs_Neuron_Ctrl
+comp_2	252	0.376832356938651	6.34272496492743e-10	0.761904761904762	42	52	19	0	23	33	0.452380952380952	nonNeuron_AhrAgo_vs_nonNeuron_Ctrl
+comp_3	250	0.496970958372182	5.33086846935323e-17	0.712	149	106	73	7	69	26	0.48993288590604	Neuron_Ctrl_vs_nonNeuron_Ctrl
+comp_4	250	0.534199600326252	7.55890891988441e-20	0.74	143	81	64	3	76	14	0.447552447552448	Neuron_AhrAgo_vs_nonNeuron_AhrAgo

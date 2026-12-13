@@ -1,0 +1,9 @@
+tf	resource	in_raw_under_symbol	in_raw_via_accession	n_targets_network	n_targets_in_universe	scored_contrast
+Ahr	collectri	FALSE	Q3U5D9	202	178	TRUE
+Ahr	dorothea	FALSE	Q3U5D9	42	40	TRUE
+Ahrr	collectri	FALSE	A0A0R4J020	6	5	TRUE
+Ahrr	dorothea	FALSE	NA	0	0	FALSE
+Arnt	collectri	TRUE	NA	67	60	TRUE
+Arnt	dorothea	TRUE	NA	55	54	TRUE
+Nfe2l2	collectri	TRUE	NA	210	193	TRUE
+Nfe2l2	dorothea	TRUE	NA	65	63	TRUE

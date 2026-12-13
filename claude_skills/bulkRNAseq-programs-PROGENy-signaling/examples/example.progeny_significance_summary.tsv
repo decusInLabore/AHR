@@ -1,0 +1,5 @@
+comparisonID	comparison	n_pathways_scored	n_sig_mlm	n_sig_mlm_higher	n_sig_mlm_lower	n_sig_ulm	sig_pathways_mlm	sig_pathways_ulm
+comp_1	Neuron_AhrAgo_vs_Neuron_Ctrl	14	1	0	1	1	EGFR (-3.13)	EGFR (-4.01)
+comp_2	nonNeuron_AhrAgo_vs_nonNeuron_Ctrl	14	5	4	1	4	JAK-STAT (+4.20); TNFa (+3.74); p53 (+3.19); VEGF (+2.82); NFkB (-2.70)	JAK-STAT (+4.14); TNFa (+3.48); p53 (+3.38); VEGF (+2.85)
+comp_3	Neuron_Ctrl_vs_nonNeuron_Ctrl	14	4	1	3	9	p53 (+4.43); Trail (-4.14); Androgen (-3.63); JAK-STAT (-2.56)	NFkB (-6.96); TNFa (-6.82); JAK-STAT (-4.55); Trail (-4.47); p53 (+4.11); Androgen (-4.02); EGFR (-3.92); MAPK (-3.56); Hypoxia (-2.28)
+comp_4	Neuron_AhrAgo_vs_nonNeuron_AhrAgo	14	5	0	5	6	JAK-STAT (-4.20); Androgen (-4.16); Trail (-3.69); EGFR (-3.02); TNFa (-2.94)	TNFa (-6.86); NFkB (-6.68); JAK-STAT (-5.94); Androgen (-4.49); Trail (-4.09); EGFR (-3.21)
