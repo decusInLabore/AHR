@@ -1,0 +1,6 @@
+# report_authors.yml - Computational Biology authors shown on every report page.
+author:
+  - name: Stefan Boeing
+    email: stefan.boeing@crick.ac.uk
+    affiliations:
+      - name: Bioinformatics and Biostatistics, The Francis Crick Institute

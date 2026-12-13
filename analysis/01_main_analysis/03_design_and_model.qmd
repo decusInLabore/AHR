@@ -1,0 +1,103 @@
+---
+title: "Design and statistical model"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-design, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "03_design_and_model.qmd", html_out = HTML_DIR)
+```
+
+
+## The samples
+
+The experiment crosses cell type with treatment. Mice labelled with AAV9-CaMKII-eGFP-KASH received the AhR agonist
+3-methylcholanthrene (3MC) or corn oil 14 h before tissue collection; nuclei of the colonic muscularis externa were
+sorted into eGFP-KASH+ (neuronal) and eGFP-KASH- (non-neuronal) fractions, and each fraction was sequenced
+(GEO GSE140292).
+
+```{r design-table}
+geo <- read.delim(file.path(DESIGN_DIR, "GSE140292.geo_design_review.tsv"), stringsAsFactors = FALSE)
+show <- dfDesign[, c("sample.id", "sampleID", "sample.group", "f_CellType", "f_Treatment")]
+show$GSM <- geo$GSM[match(show$sample.id, geo$sample.id)]
+names(show) <- c("sample", "facility id", "group", "cell type", "treatment", "GEO sample")
+rn_table(show, "RN19010.design_table",
+         sprintf("The %d libraries of this experiment, in the order used by every figure and table of this report. The facility id is the identifier of the sequencing facility (run RN19010), the GEO sample the public record; the sample name is the one used throughout the analysis.", nrow(dfDesign)))
+```
+
+```{r design-groups}
+tab <- as.data.frame.matrix(table(dfDesign$f_CellType, dfDesign$f_Treatment))
+knitr::kable(tab, caption = "Libraries per cell type and treatment")
+```
+
+The design is balanced, with four libraries per group. Neuronal and non-neuronal libraries of the same treatment
+group come from the same pool of sorted nuclei preparations; the public record does not identify the animal of
+each library, so the analysis treats the libraries as independent.
+
+## The comparisons
+
+```{r design-contrasts}
+k <- do.call(rbind, lapply(dge_rows$comparisonID, function(id) {
+  s <- comparison_n(id)
+  data.frame(comparison = dfModel$comparison[dfModel$comparisonID == id],
+             column = id,
+             numerator = sub("^1_", "", s$numerator), n_numerator = s$n_num,
+             reference = sub("^2_", "", s$reference), n_reference = s$n_ref,
+             question = NA_character_)
+}))
+k$question <- c("AhR agonist response in neurons (primary question)",
+                "AhR agonist response in non-neuronal cells",
+                "neuronal identity at baseline (control of the sort)",
+                "neuronal identity under the agonist")
+rn_table(k, "RN19010.comparisons",
+         "The four Wald comparisons. A positive log2 fold change means higher expression in the numerator group. The first comparison answers the main question of the experiment; the third and fourth confirm that the sorted fractions differ as neuronal and non-neuronal cells should.")
+```
+
+## The model
+
+Each comparison is fitted on its own samples with the model `~ condition`, where `condition` is the two-level
+grouping of that comparison. Fitting each comparison separately rather than taking contrasts from one global
+fit keeps the dispersion estimate local to the samples being compared, which matters here because neuronal and
+non-neuronal nuclei differ strongly in variability.
+
+In addition, two likelihood-ratio tests ask whether a gene responds to a factor at all, by comparing the model
+`~ condition` against the intercept-only model `~ 1`.
+
+## The formula table
+
+This is the table the analysis actually runs on, printed in full. It is the single place where the model of a
+comparison, its shrinkage and its normalisation are set; the differential expression job reads it row by row
+and nothing in the code overrides it.
+
+```{r design-formula-table}
+ft <- dfModel
+names(ft) <- c("comparison", "column", "test", "type", "model", "reduced model",
+               "normalise all samples together", "betaPrior")
+rn_table(ft, "RN19010.formula_table",
+ paste("The complete formula table. `normalise all samples together` is FALSE throughout, so the size factors",
+       "of each comparison are estimated from the samples of that comparison alone rather than from all 16",
+       "libraries. `betaPrior` TRUE means the DESeq2 prior provides the fold-change shrinkage. The two",
+       "likelihood-ratio tests compare `~ condition` with `~ 1` and have no fold change."),
+ escape = FALSE)
+```
+
+```{r design-overrides, results="asis"}
+ov <- tryCatch(jsonlite::read_json(file.path(DESIGN_DIR, paste0(PROJECT_ID, ".answers.json")),
+                                   simplifyVector = TRUE)$model_overrides, error = function(e) NULL)
+if (!is.null(ov)) for (id in names(ov)) cat(sprintf(
+  "<p class=\"report-note\"><b>%s</b> departs from the default model <code>~ condition</code>: <code>%s</code>. %s</p>\n",
+  id, ov[[id]]$model, ov[[id]]$reason))
+```
+
+## Colours
+
+```{r design-colours, results="asis"}
+cat('<p>Group colours are fixed for the whole project:</p>\n<ul>\n')
+for (g in names(group_cols))
+  cat(sprintf('<li><span style="display:inline-block;width:14px;height:14px;background:%s;border:1px solid #666;vertical-align:middle"></span> %s (n = %d)</li>\n',
+              group_cols[[g]], g, sum(dfDesign$sample.group == g)))
+cat('</ul>\n')
+```

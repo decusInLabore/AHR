@@ -1,0 +1,5 @@
+comparisonID	comparison	numerator	reference	n_numerator	n_reference	genes_tested	significant	up	down
+comp_1	Neuron_AhrAgo_vs_Neuron_Ctrl	Neuron_AhrAgo	Neuron_Ctrl	4	4	19630	18	11	7
+comp_2	nonNeuron_AhrAgo_vs_nonNeuron_Ctrl	nonNeuron_AhrAgo	nonNeuron_Ctrl	4	4	21748	139	29	110
+comp_3	Neuron_Ctrl_vs_nonNeuron_Ctrl	Neuron_Ctrl	nonNeuron_Ctrl	4	4	28383	8353	2951	5402
+comp_4	Neuron_AhrAgo_vs_nonNeuron_AhrAgo	Neuron_AhrAgo	nonNeuron_AhrAgo	4	4	22152	5091	1932	3159

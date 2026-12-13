@@ -1,0 +1,29 @@
+# project RN19010 (GSE140292): AhR agonist 3MC vs corn oil in sorted colonic myenteric nuclei
+pathway:
+  name: AhR signalling
+  receptor: [Ahr]
+  targets: [Cyp1a1, Cyp1b1, Ahrr, Tiparp, Cyp1a2]   # core, scored (Cyp1a2 dropped automatically if not expressed)
+  battery: [Nqo1, Ugt1a6a, Gsta1]                   # AhR-Nrf2 battery: reported, not scored
+  context_genes: [Kcnj12]                           # neuron-specific effector found in this dataset: reported only (circular)
+  min_mean_count: 10                                # core targets below this mean normalised count leave the score
+  target_reference: "literature survey design/RN19010.ahr_target_survey.md (2026-12-12): Tijet 2006 doi:10.1124/mol.105.018705; Dere 2011 doi:10.1186/1471-2164-12-365; Mimura 1999 doi:10.1101/gad.13.1.20; Baba 2001 doi:10.1074/jbc.m011497200; MacPherson 2013 doi:10.1093/nar/gks1337; Yeager 2009 doi:10.1093/toxsci/kfp115; Schiering 2017 doi:10.1038/nature21080; Obata 2020 doi:10.1038/s41586-020-1975-8"
+  treatment_factor: f_Treatment
+  treated_level: AhR agonist
+  control_level: Control
+  stratify_by: f_CellType
+  counts: data/rsem.count.txt
+  tpm: data/dfTPM.txt
+  de_tables:
+    Neuron: workdir/01_main_analysis/dge/RN19010.comp_1.dge.tsv
+    nonNeuron: workdir/01_main_analysis/dge/RN19010.comp_2.dge.tsv
+  markers:
+    neuronal: [Elavl4, Snap25, Uchl1, Phox2b, Ret, Chat, Nos1]
+    glial: [Sox10, Plp1, S100b, Gfap]
+    smooth_muscle: [Acta2, Myh11, Des, Cnn1]
+    macrophage: [Csf1r, Adgre1, Cx3cr1]
+reporter:
+  name: eGFP-KASH (eGFP part)
+  fasta: reference/eGFP_U55762_CDS.fa
+  k: 25
+  reads: unmapped
+  positive_stratum: Neuron

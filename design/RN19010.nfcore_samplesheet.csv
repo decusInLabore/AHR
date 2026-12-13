@@ -1,0 +1,17 @@
+sample,fastq_1,fastq_2,strandedness
+Neuron_AhrAgo_1,/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/fastq/Neuron_AhrAgo_1_R1.fastq.gz,,auto
+Neuron_AhrAgo_2,/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/fastq/Neuron_AhrAgo_2_R1.fastq.gz,,auto
+Neuron_AhrAgo_3,/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/fastq/Neuron_AhrAgo_3_R1.fastq.gz,,auto
+Neuron_AhrAgo_4,/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/fastq/Neuron_AhrAgo_4_R1.fastq.gz,,auto
+Neuron_Ctrl_1,/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/fastq/Neuron_Ctrl_1_R1.fastq.gz,,auto
+Neuron_Ctrl_2,/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/fastq/Neuron_Ctrl_2_R1.fastq.gz,,auto
+Neuron_Ctrl_3,/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/fastq/Neuron_Ctrl_3_R1.fastq.gz,,auto
+Neuron_Ctrl_4,/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/fastq/Neuron_Ctrl_4_R1.fastq.gz,,auto
+nonNeuron_AhrAgo_1,/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/fastq/nonNeuron_AhrAgo_1_R1.fastq.gz,,auto
+nonNeuron_AhrAgo_2,/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/fastq/nonNeuron_AhrAgo_2_R1.fastq.gz,,auto
+nonNeuron_AhrAgo_3,/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/fastq/nonNeuron_AhrAgo_3_R1.fastq.gz,,auto
+nonNeuron_AhrAgo_4,/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/fastq/nonNeuron_AhrAgo_4_R1.fastq.gz,,auto
+nonNeuron_Ctrl_1,/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/fastq/nonNeuron_Ctrl_1_R1.fastq.gz,,auto
+nonNeuron_Ctrl_2,/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/fastq/nonNeuron_Ctrl_2_R1.fastq.gz,,auto
+nonNeuron_Ctrl_3,/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/fastq/nonNeuron_Ctrl_3_R1.fastq.gz,,auto
+nonNeuron_Ctrl_4,/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/fastq/nonNeuron_Ctrl_4_R1.fastq.gz,,auto

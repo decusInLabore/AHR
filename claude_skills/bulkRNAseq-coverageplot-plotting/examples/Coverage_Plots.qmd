@@ -1,0 +1,90 @@
+---
+title: "RN19010 - read coverage of the AhR receptor, its target genes and sort markers"
+subtitle: "Bulk nuclear RNA-seq of colonic myenteric neuronal and non-neuronal nuclei after AhR agonist (3-methylcholanthrene) or vehicle - Pachnis lab, Yuuki Obata"
+date: today
+---
+
+```{r setup-overview, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "Coverage_Plots.qmd", html_out = HTML_DIR)
+groups <- cov_groups()
+genes  <- cov_cfg$genes
+```
+
+## What this module adds
+
+The [main analysis](../01_main_analysis/Main_Analysis.html){target="_blank"} counts reads per gene and tests
+the counts with DESeq2. A gene-level count cannot show *where* along a gene the reads fall. This module
+draws the reads base by base along selected genes, in the style of a genome browser, for the 16 libraries of
+GEO GSE140292 (Obata et al. 2020, *Nature* 578:284,
+[doi:10.1038/s41586-020-1975-8](https://doi.org/10.1038/s41586-020-1975-8){target="_blank"}): nuclei of the
+colonic myenteric plexus sorted into eGFP-KASH<sup>+</sup> (neuronal, **Neuron**) and eGFP-KASH<sup>-</sup>
+(non-neuronal, **nonNeuron**) fractions, 14 h after the AhR agonist 3-methylcholanthrene (**AhrAgo**) or corn
+oil (**Ctrl**). It uses these tracks to
+
+1. show the aryl hydrocarbon receptor (*Ahr*) and its canonical direct target genes (*Cyp1a1*, *Ahrr*,
+   *Cyp1b1*, *Tiparp*), with agonist next to control within each cell type,
+2. show marker genes of the sort (*Elavl4*, neuronal; *Sox10*, enteric glia) and a housekeeping gene
+   (*Gapdh*), and
+3. measure, per library, how strongly the AhR pathway was activated and how pure the sorted fractions are,
+   including reads of the eGFP-KASH reporter itself.
+
+There is no *Ahr* knockout in this dataset (the AhR<sup>EN-KO</sup> mice of the publication were not
+sequenced); the project folder name is historical.
+
+## Chapters
+
+- [Coverage of Ahr, its targets and sort markers](01_gene_coverage.htm): group coverage tracks (exon view,
+  whole locus and per library) of the receptor, the AhR targets and the sort markers, with the DESeq2 result of
+  each gene.
+- [AhR pathway activation and sort purity](02_ahr_pathway_activation.htm): target induction per cell type, a
+  per-library AhR pathway score, receptor expression, marker-gene scores and eGFP-KASH reporter reads per
+  library.
+- [Coverage of all genes](03_gene_coverage_survey.htm): every gene of the module in drop-down menus (exon view,
+  whole locus, per library) for visual inspection of exon usage.
+
+## Genes of the module
+
+```{r overview-genes}
+tab <- data.frame(gene = vapply(genes, `[[`, "", "symbol"), role = vapply(genes, `[[`, "", "role"),
+                  note = vapply(genes, `[[`, "", "note"))
+rn_table(tab, "coverage_module_genes", paste0(
+  "<b>Genes drawn in this module</b>, their role (receptor, AhR target, context gene, sort marker, housekeeping ",
+  "control) and why they were chosen. The list is set in <code>coverage_settings.yaml</code>, before looking at the data."))
+```
+
+## How the coverage was computed
+
+```{r overview-methods, results="asis"}
+lib <- cov_cfg$library
+cat(sprintf(paste0(
+  "<p>Reads: GEO GSE140292, %d libraries, single-end %d bp, nuclear RNA (Ovation RNA-Seq System V2), downsampled by the submitter ",
+  "to 25 million reads per library. Alignment: nf-core/rnaseq (STAR, %s) - the same BAM files as the main analysis ",
+  "(<code>%s/*%s</code>). For each gene the locus (Ensembl gene span plus a flank of %s bp or %s of the span, whichever is larger) ",
+  "is read with Rsamtools / GenomicAlignments; secondary, supplementary and QC-failed alignments are excluded, ",
+  "duplicates are kept as in the gene-level counts. The library is <b>unstranded</b>, so reads from both strands are kept ",
+  "(strand mode %d): a gene overlapping the locus on either strand contributes to the tracks. Only aligned blocks are counted ",
+  "as covered; spliced gaps (introns skipped by a read) are not. Coverage is divided by the DESeq2 size factor of the library ",
+  "(median-of-ratios on the gene-level counts of the main analysis), so tracks are comparable between libraries and with ",
+  "the normalised counts.</p>\n",
+  "<p>Nuclear RNA carries many unspliced pre-mRNA reads; intronic coverage is therefore expected and is not a quality problem.</p>\n"),
+  nrow(dfDesign), lib$read_length, cov_cfg$genome, cov_cfg$bam_dir, cov_cfg$bam_suffix,
+  format(cov_cfg$flank$min_bp), sprintf("%.0f%%", 100 * cov_cfg$flank$fraction), lib$strand_mode))
+ri <- jsonlite::read_json(file.path(WORK_DIR, "run_info.json"))
+cat(sprintf("<p>Software: %s, Rsamtools %s, GenomicAlignments %s, container <code>%s</code>; preprocessing run %s by the Slurm job <code>scripts_slurm/run_coverage_preprocessing_RN19010.sh</code>.</p>\n",
+            ri$R, ri$Rsamtools, ri$GenomicAlignments, basename(ri$image), ri$date))
+```
+
+### How to read the coverage figures
+
+Each track is one sample group (`r group_n_text()`), in the group colours of the main analysis and on a shared
+y axis. The shading shows how well the replicates of a group agree: at every position the four replicate values
+are sorted, the darkest layer reaches the height that *all* replicates exceed, and every lighter layer one
+replicate fewer, down to the faintest layer reached by the single highest replicate. A mostly dark track means
+consistent replicates; a large pale fringe means one or two libraries differ.
+
+Below the tracks are the Ensembl transcripts of the gene. The reference transcript is drawn first, with its exon
+numbers in blue. Thick boxes are exons of protein-coding transcripts, thin boxes exons of other transcripts;
+`>` / `<` give the direction of transcription. The **exon view** shows exonic regions at full scale with every
+intron compressed to the same short gap (dotted lines); the **whole-locus view** shows real distances.

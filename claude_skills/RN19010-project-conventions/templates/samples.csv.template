@@ -1,0 +1,2 @@
+sampleName,sampleID,originalSampleName,f_<Factor1>,f_<Factor2>,LRT_<Factor1>,LRT_<Factor2>,comp_1,comp_2
+<Group_A_1>,<LIMS id>,<submitter name>,<level>,<level>,<level>,<level>,1_<Group_A>,

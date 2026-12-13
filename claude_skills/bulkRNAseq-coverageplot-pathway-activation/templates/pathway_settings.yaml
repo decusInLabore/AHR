@@ -1,0 +1,26 @@
+# append to analysis/<NN_coverage_plots>/coverage_settings.yaml - switches on the pathway-activation chapter set
+# (skill bulkRNAseq-coverageplot-pathway-activation)
+pathway:
+  name: <pathway, e.g. AhR signalling>
+  receptor: [<receptor gene symbol>]              # its expression is reported, never used as a readout of activation
+  targets: [<canonical target 1>, <target 2>]     # direct transcriptional targets from the literature (cite them)
+  battery: [<secondary targets, reported but not scored>]
+  context_genes: [<tissue-specific genes, reported only; never genes selected from this dataset in the score>]
+  min_mean_count: 10                              # core targets below this mean normalised count leave the score
+  target_reference: "<doi / review the target list comes from>"
+  treatment_factor: <design column, e.g. f_Treatment>
+  treated_level: <level of the treatment factor, e.g. AhR agonist>
+  control_level: <level, e.g. Control>
+  stratify_by: <design column within which treated and control are compared, e.g. f_CellType; a constant column if none>
+  counts: data/rsem.count.txt                     # relative to <project>
+  tpm: data/dfTPM.txt
+  de_tables:                                      # optional: stratum level -> DESeq2 table of that comparison
+    <stratum level>: workdir/<book>/dge/<id>.<comp_n>.dge.tsv
+  markers:                                        # optional: sort-purity marker sets (mean log2 normalised expression)
+    <set name>: [<gene>, <gene>]
+reporter:                                         # optional: transgene marking the sorted population (absent from the genome)
+  name: <eGFP|tdTomato|...>
+  fasta: reference/<name>.fa                      # coding sequence, provenance in the header
+  k: 25
+  reads: unmapped
+  positive_stratum: <stratum level expected to carry the reporter, e.g. Neuron>

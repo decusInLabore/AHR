@@ -1,0 +1,93 @@
+{
+  "_comment": "Answers for project RN19010 (skill bulkRNAseq-main-create-design-file). Base sheet = design/GSE140292.geo_design_review.tsv (skill bulkRNAseq-prep-create-design-file-from-GEO), approved by the analyst 2026-12-12.",
+  "project": {
+    "lims_id": "RN19010",
+    "project_id": "RN19010",
+    "labname": "Pachnis",
+    "lab_head": "Vassilis Pachnis",
+    "scientist": "Yuuki Obata",
+    "analyst": "Stefan Boeing",
+    "organization": "The Francis Crick Institute",
+    "biologic_project_name": "ASK",
+    "biologic_project_id": "ASK",
+    "experiment_title": "AhR agonist response of colonic enteric neurons (GSE140292 re-analysis)",
+    "experiment_description": "Intestinal peristalsis is controlled by the enteric nervous system, and luminal factors such as diet and microbiota shape its neurogenic programmes. Obata et al. (Nature 2020) showed that the aryl hydrocarbon receptor (AhR), a ligand-activated transcription factor, is induced by the microbiota in colonic neurons and acts as a biosensor that links the luminal environment to colonic motility: neuron-specific deletion of Ahr, or constitutive overexpression of its negative feedback regulator CYP1A1, reduced peristaltic activity.\n\nThis experiment asks which genes AhR activation induces in colonic myenteric neurons. C57BL/6 mice (SPF) were injected intravenously with AAV9-CaMKII-eGFP-KASH to label neuronal nuclei; five weeks later they received the AhR agonist 3-methylcholanthrene (26.5 mg/kg i.p.) or corn oil 14 h before tissue collection. Nuclei of the colonic muscularis externa / myenteric plexus were sorted by flow cytometry into eGFP+ (neuronal) and eGFP- (non-neuronal) fractions, and nuclear RNA was sequenced (Ovation RNA-Seq V2 / Ultralow V2 libraries, HiSeq 4000, single-end reads; n = 4 per group, 16 libraries).\n\nThis is a stand-alone re-analysis of the public data (GEO GSE140292, SubSeries of GSE140293) with a current reference (Ensembl GRCm39, release 116). The public FASTQ files were downsampled by the submitter to 25 million reads per library, so numbers differ from the original full-depth analysis.",
+    "experiment_type": "bulk_rna_seq",
+    "species": "mus_musculus",
+    "genome_build": "GRCm39",
+    "release": "release-116",
+    "paired_end": false,
+    "publication": "Obata Y et al. Neuronal programming by microbiota regulates intestinal physiology. Nature 578, 284-289 (2020). doi:10.1038/s41586-020-1975-8",
+    "geo": "GSE140292 (SubSeries of GSE140293); SRA SRP229632; BioProject PRJNA589101",
+    "experiment_description_source": "composed from GEO GSE140292 (summary, overall design, treatment and extract protocols) and Obata et al. 2020 (abstract; Methods: 3MC 26.5 mg/kg i.p., 14 h; AAV9-CaMKII-eGFP-KASH i.v. at 6 weeks, nuclei 5 weeks later)",
+    "reference_note": "analyst 2026-12-12: use a recent reference, not the publication's (paper: GRCm38 release 86; GEO data-processing text: GRCm38 release 89)",
+    "tissue": "colonic muscularis externa with myenteric plexus; FACS-sorted nuclei (eGFP-KASH+ neuronal, eGFP-KASH- non-neuronal)",
+    "collection": "male C57BL/6 SPF mice, AAV9-CaMKII-eGFP-KASH i.v. at 6 weeks; 3-methylcholanthrene 26.5 mg/kg i.p. or corn oil at 8 weeks, tissue 14 h later",
+    "library": "Ovation RNA-Seq System V2 + Ovation Ultralow System V2 (NuGen), HiSeq 4000, 75-76 bp single-end"
+  },
+  "input_mode": {
+    "start_from": "fastq",
+    "fastq_source": "public GEO/ENA FASTQs, data/fastq/GSE140292.download_manifest.verified.tsv (skill bulkRNAseq-prep-GEO-download); 16 x single-end 76 bp, downsampled by the submitter to 25,000,000 reads per library",
+    "counts_source": "workdir/nfcore_rnaseq/rnaseq-results/star_rsem/rsem.merged.gene_counts.tsv (after the nf-core run)",
+    "tpm_source": "workdir/nfcore_rnaseq/rnaseq-results/star_rsem/rsem.merged.gene_tpm.tsv (after the nf-core run)",
+    "quantification_level": "gene",
+    "counts_out": "data/rsem.count.txt",
+    "tpm_out": "data/dfTPM.txt",
+    "rename_rule": "none needed: the nf-core samplesheet uses the biological sample.id names",
+    "order_rule": "columns re-ordered into the design-table row order"
+  },
+  "design": {
+    "sample_group_from": "sample.id_strip_replicate",
+    "dataseries_from": "f_CellType"
+  },
+  "colors": {
+    "status": "PROVISIONAL - confirm with the analyst",
+    "source": "Crick template palette, one distinct base colour per group (blue / light blue = neuronal, purple / green = non-neuronal; darker hue = AhR agonist); samples are shades of the group colour",
+    "sample_group_color": {
+      "Neuron_AhrAgo": "#3264B9",
+      "Neuron_Ctrl": "#7DD2FF",
+      "nonNeuron_AhrAgo": "#C669FF",
+      "nonNeuron_Ctrl": "#B9E66E"
+    },
+    "dataseries_color": {
+      "Neuron": "#3264B9",
+      "nonNeuron": "#C669FF"
+    }
+  },
+  "database": {
+    "primDataDB": "ASK - look up the Pachnis lab data schema in bioLOGIC (website step)",
+    "calculate_DGE": true,
+    "calculate_LRT": true,
+    "viewer_requested": true,
+    "public_access": true
+  },
+  "website": {
+    "public_access": true,
+    "experiment_name": "AhR agonist response of colonic enteric neurons (GSE140292 re-analysis)",
+    "main_question": "Which genes does AhR activation by 3-methylcholanthrene induce in colonic myenteric neurons, and how does the response differ from that of non-neuronal cells of the muscularis externa?",
+    "short_description": "Bulk nuclear RNA-seq of sorted eGFP-KASH+ neuronal and eGFP-KASH- non-neuronal nuclei from mouse colon, 14 h after 3-methylcholanthrene or corn oil (n = 4 per group; GEO GSE140292).",
+    "lab": "Pachnis Lab",
+    "lead_scientist": "Yuuki Obata",
+    "operational_project_id": "ASK - look up (website step)",
+    "users": "ASK - confirm (website step)"
+  },
+  "pathway": {
+    "name": "AhR signalling",
+    "core_targets": [
+      "Cyp1a1",
+      "Cyp1b1",
+      "Ahrr",
+      "Tiparp",
+      "Cyp1a2"
+    ],
+    "battery": [
+      "Nqo1",
+      "Ugt1a6a",
+      "Gsta1"
+    ],
+    "context_genes": [
+      "Kcnj12"
+    ],
+    "source": "design/RN19010.ahr_target_survey.md (literature survey, 2026-12-12)"
+  }
+}

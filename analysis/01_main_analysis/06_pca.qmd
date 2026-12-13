@@ -1,0 +1,277 @@
+---
+title: "Principal component analysis"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-pca, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "06_pca.qmd", html_out = HTML_DIR)
+suppressPackageStartupMessages({library(ComplexHeatmap); library(circlize)})
+```
+
+
+The principal components summarise what actually varies between these libraries, without reference to the
+experimental groups. If the design is the dominant source of variation, the groups separate along the first
+components.
+
+### What the analysis does, briefly
+
+Principal component analysis rotates the data so that the first axis runs along the direction of greatest
+variation between libraries, the second along the greatest variation left over, and so on. Each component
+carries a percentage of the total variance, and those percentages fall away quickly: most of what separates
+the libraries is usually captured by the first two or three.
+
+Two details matter for reading the figures below. The input is the **variance-stabilised** expression matrix,
+not raw counts: on raw counts the highly expressed genes would dominate the distances simply because counts
+have larger variance where they are larger, and the variance-stabilising transform removes that dependence.
+The analysis is then run on the most variable genes rather than on all of them, so the components describe
+what differs between libraries instead of what is merely abundant in all of them.
+
+A **loading** is the contribution of one gene to one component. Genes with large positive and large negative
+loadings on a component are the ones that move together along it, and reading them is how a component stops
+being an axis number and becomes a biological statement. The loadings plots at the end of this chapter show
+them two ways: the two leading components against each other, and the strongest genes per component.
+
+The DESeq2 vignette section on
+[data transformations and sample clustering](https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html#data-transformations-and-visualization)
+covers the transform and the sample-level plot used here. For the underlying idea, StatQuest's
+[PCA step by step](https://www.youtube.com/watch?v=HMOI_lkzW08) is a clear ten-minute explanation of what
+the components and the loadings are.
+
+```{r pca-load, results="hide"}
+pcs <- read_work("pca_samples.tsv")
+pv  <- read_work("pca_variance.tsv")
+load <- read_work("pca_loadings.tsv")
+genes <- read_work("RN19010.gene.table.tsv")
+pcs$sample_group <- factor(pcs$sample_group, levels = names(group_cols))
+pct <- setNames(pv$percent_variance, pv$PC)
+```
+
+## The first two components
+
+```{r pca-12, results="asis"}
+## If a library sits far from the rest on PC1 (more than 5 MAD from the median), a second tab shows the
+## same plot with the axes restricted to the main cluster. coord_cartesian() only changes the viewport.
+m <- tapply(pcs$PC1, pcs$sample_group, mean)
+further <- list(c("PC1", "PC3"), c("PC2", "PC3"), c("PC1", "PC4"), c("PC3", "PC4"))
+n_genes <- format(sum(genes$aboveCutOff %in% c(TRUE, "TRUE")), big.mark = ",")
+out  <- abs(pcs$PC1 - median(pcs$PC1)) > 5 * mad(pcs$PC1)
+core <- pcs[!out, ]
+pad  <- function(v) {r <- range(v); r + c(-1, 1) * 0.12 * diff(r)}
+
+pca_plot <- function(zoom = FALSE) {
+  lab_d <- if (zoom) core else pcs
+  p <- ggplot(pcs, aes(PC1, PC2, colour = sample_group, label = sample_id)) +
+    geom_point(size = 3) +
+    ggrepel::geom_text_repel(data = lab_d, size = 2.5, show.legend = FALSE, max.overlaps = Inf,
+                             min.segment.length = 0, segment.size = 0.25, segment.colour = "#999999",
+                             box.padding = 0.4, point.padding = 0.2, seed = 1, colour = "#333333") +
+    scale_colour_manual(values = group_cols, name = NULL) +
+    labs(x = sprintf("PC1 (%.1f%% of variance)", pct[["PC1"]]),
+         y = sprintf("PC2 (%.1f%% of variance)", pct[["PC2"]])) + theme_crick()
+  if (zoom) p + coord_cartesian(xlim = pad(core$PC1), ylim = pad(core$PC2)) +
+    labs(title = "Principal components 1 and 2, main cluster",
+         subtitle = sprintf("%s most variable genes | axes restricted to %d libraries | four groups of 4", n_genes, nrow(core)))
+  else p + labs(title = "Principal components 1 and 2",
+                subtitle = sprintf("%s most variable genes | four groups of 4", n_genes))
+}
+rn_save_plot(pca_plot(FALSE), "pca_pc1_pc2", width = 7.5, height = 6)
+if (any(out)) rn_save_plot(pca_plot(TRUE), "pca_pc1_pc2_zoom", width = 7.5, height = 6)
+
+dim_links <- sprintf(" Further dimensions can be viewed interactively: %s.",
+  paste(sprintf('<a href="%s" target="_blank">%s against %s</a>',
+                vapply(further, function(d) view_pca(d[1], d[2]), ""),
+                vapply(further, `[`, "", 1), vapply(further, `[`, "", 2)), collapse = ", "))
+ctv <- dfDesign$f_CellType[match(pcs$sample_id, dfDesign$sample.id)]
+pc1_ct <- tapply(pcs$PC1, ctv, range)
+sep_pc1 <- max(pc1_ct[[1]]) < min(pc1_ct[[2]]) || max(pc1_ct[[2]]) < min(pc1_ct[[1]])
+items <- list(list(label = "All libraries", base = "pca_pc1_pc2", text = paste0(sprintf(
+  "Libraries in the first two principal components, computed on the %s most variable genes (%s). PC1 carries %.1f%% and PC2 %.1f%% of the variance. The group means on PC1 are %s; neuronal and non-neuronal libraries %s on PC1.%s",
+  n_genes, group_n_text(), pct[["PC1"]], pct[["PC2"]],
+  paste(sprintf("%s %.1f", names(m), m), collapse = ", "),
+  if (sep_pc1) "do not overlap" else "overlap",
+  if (any(out)) sprintf(" %s lies more than five median absolute deviations from the median on PC1; the second tab restricts the axes to the remaining libraries.", paste(pcs$sample_id[out], collapse = ", ")) else ""),
+  link_sentence(view_pca("PC1", "PC2")), dim_links)))
+if (any(out)) items[[2]] <- list(label = "Main cluster (zoom)", base = "pca_pc1_pc2_zoom", text = paste0(sprintf(
+  "The same components with the axes restricted to the %d libraries of the main cluster. No library is excluded from the analysis: %s falls outside the plotted range.",
+  nrow(core), paste(pcs$sample_id[out], collapse = ", ")), link_sentence(view_pca("PC1", "PC2")), dim_links))
+cat(if (length(items) > 1) rn_dropdown_figures("pca_pc1_pc2_menu", items, prompt = "Select view:")
+    else rn_figure(items[[1]]$base, items[[1]]$text))
+```
+
+```{r pca-scree, results="asis"}
+pv$PC <- factor(pv$PC, levels = pv$PC)
+p <- ggplot(head(pv, 20), aes(PC, percent_variance)) +
+  geom_col(fill = CRICK[["blue"]]) +
+  labs(title = "Variance explained per component",
+       subtitle = sprintf("first 20 of %d components", nrow(pv)),
+       x = NULL, y = "percent of variance explained") +
+  theme_crick() + theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = .5))
+rn_save_plot(p, "pca_scree", width = 7.5, height = 4)
+cat(rn_figure("pca_scree", sprintf(
+  "Variance explained by each of the first 20 principal components out of %d. The first three components carry %.1f%% of the total variance between them.",
+  nrow(pv), sum(pv$percent_variance[1:3]))))
+```
+
+## Which factor does each component follow
+
+```{r pca-factors, results="asis"}
+long <- do.call(rbind, lapply(paste0("PC", 1:4), function(pc) {
+  data.frame(PC = pc, score = pcs[[pc]], CellType = dfDesign$f_CellType[match(pcs$sample_id, dfDesign$sample.id)],
+             Treatment = dfDesign$f_Treatment[match(pcs$sample_id, dfDesign$sample.id)])
+}))
+long$PC <- factor(long$PC, levels = paste0("PC", 1:4))
+p <- ggplot(long, aes(CellType, score, fill = Treatment)) +
+  geom_boxplot(outlier.size = .6) + facet_wrap(~PC, scales = "free_y", nrow = 1) +
+  scale_fill_manual(values = treatment_cols, name = NULL) +
+  labs(title = "Component scores by experimental factor",
+       subtitle = "Neuron n = 8, nonNeuron n = 8 | AhR agonist n = 8, Control n = 8",
+       x = NULL, y = "component score") + theme_crick()
+rn_save_plot(p, "pca_by_factor", width = 9, height = 4)
+fit <- do.call(rbind, lapply(paste0("PC", 1:4), function(pc) {
+  g <- summary(aov(pcs[[pc]] ~ dfDesign$f_CellType[match(pcs$sample_id, dfDesign$sample.id)] +
+                               dfDesign$f_Treatment[match(pcs$sample_id, dfDesign$sample.id)]))[[1]]
+  data.frame(PC = pc, p_celltype = signif(g[["Pr(>F)"]][1], 3), p_treatment = signif(g[["Pr(>F)"]][2], 3))
+}))
+sig_t <- fit$PC[fit$p_treatment < 0.05]
+cat(rn_figure("pca_by_factor", sprintf(
+  "The first four component scores split by cell type and treatment (Neuron n=8, nonNeuron n=8; AhR agonist n=8, Control n=8). A two-way analysis of variance on each component gives %s. Treatment reaches p < 0.05 on %s.",
+  paste(sprintf("%s: cell type p = %s, treatment p = %s", fit$PC, fit$p_celltype, fit$p_treatment), collapse = "; "),
+  if (length(sig_t)) paste(sig_t, collapse = ", ") else "none of the four components")))
+```
+
+## Where the variance comes from
+
+The boxplots above show whether a component tracks a factor. These two panels put a number on it, by
+regressing each component's scores on the design and reporting the significance per factor and per
+component. They answer two different questions and are meant to be read together.
+
+**Independent** fits every factor in one model per component and takes each factor's p-value from an
+F-test that drops it from that model: the variation a factor explains that no other factor could have
+explained. **Dependent-tolerant** fits each factor on its own, so a factor confounded with another still
+registers. A factor that is strong in the second panel and absent from the first is confounded with
+something else in this design rather than independently informative. This design is balanced, so the two
+panels are expected to agree for the experimental factors.
+
+```{r pca-variance-attribution, results="asis"}
+source("pca_variance_attribution.R")
+
+## the experimental factors, then the comparison and LRT membership columns, as in the reference report
+f_cols    <- grep("^f_", names(dfDesign), value = TRUE)
+comp_cols <- grep("^(comp_|LRT_)", names(dfDesign), value = TRUE)
+n_comp    <- min(10, sum(grepl("^PC[0-9]+$", names(pcs))))
+
+att_ind <- pca_variance_attribution(pcs, dfDesign, f_cols, n_components = n_comp,
+                                    mode = "independent")
+att_dep <- pca_variance_attribution(pcs, dfDesign, c(f_cols, comp_cols), n_components = n_comp,
+                                    mode = "dependent")
+write.table(rbind(att_ind, att_dep), file.path(WORK_DIR, "pca_variance_attribution.tsv"),
+            sep = "\t", row.names = FALSE, quote = FALSE)
+
+p_ind <- plot_variance_attribution(att_ind,
+  "Independent sources of variation per component",
+  sprintf("each factor adjusted for the others (F test on dropping it) | %d libraries",
+          nrow(pcs)))
+p_dep <- plot_variance_attribution(att_dep,
+  "Dependent-tolerant sources of variation per component",
+  sprintf("each factor fitted on its own | %d libraries", nrow(pcs)))
+rn_save_plot(p_ind, "pca_variance_independent", width = 7.5, height = 3.2)
+rn_save_plot(p_dep, "pca_variance_dependent",  width = 7.5, height = 5.5)
+
+best <- function(a) {
+  s <- a[!is.na(a$p) & a$p < 0.05, ]
+  if (!nrow(s)) return("no factor reaches p < 0.05 on any component")
+  s <- s[order(s$component, s$p), ]
+  paste(sprintf("%s on %s (p = %.3g)", s$factor, s$PC, s$p)[seq_len(min(4, nrow(s)))], collapse = ", ")
+}
+
+items <- list(
+  list(label = "Independent", base = "pca_variance_independent", text = sprintf(
+    "Significance of each experimental factor for each of the first %d principal components, with every factor held in one model per component and its p-value taken from an F test on dropping it. Darker cells carry more evidence. This is the variation a factor explains that no other factor in the design could have explained: %s.",
+    n_comp, best(att_ind))),
+  list(label = "Dependent-tolerant", base = "pca_variance_dependent", text = sprintf(
+    "The same components regressed on each factor separately, so that factors confounded with one another both register rather than cancelling out. The comparison and likelihood-ratio membership columns of the design table are included here as well as the two experimental factors. The factor-component pairs reaching p < 0.05 are: %s. A factor strong here but absent from the independent panel is confounded with another factor of this design.",
+    best(att_dep))))
+cat(rn_dropdown_figures("pca_variance_menu", items, prompt = "Select view:"))
+```
+
+## Genes driving the components
+
+The first figure puts the two leading components against each other at gene level: every gene is a point,
+placed by how strongly it contributes to PC1 and to PC2. Genes near the origin contribute little to either.
+The dashed lines mark two standard deviations on each axis, and the genes beyond them - labelled - are the
+ones that carry the components. The drop-down that follows ranks the strongest genes component by component.
+
+```{r pca-loadings-2d, results="asis"}
+xcol <- "contrast_P_PCA_estimatePCA1"
+ycol <- "contrast_P_PCA_estimatePCA2"
+d <- genes[, c("gene_name", xcol, ycol)]
+names(d) <- c("gene", "x", "y")
+d <- d[is.finite(d$x) & is.finite(d$y), ]
+
+## two standard deviations on each axis, as in the reference report
+sdx <- 2 * sd(d$x); sdy <- 2 * sd(d$y)
+
+## label the 15 most extreme genes at each end of each axis
+ext <- unique(c(head(order(d$x), 12), head(order(-d$x), 12),
+                head(order(d$y), 12), head(order(-d$y), 12)))
+d$label <- ""; d$label[ext] <- d$gene[ext]
+d$strong <- abs(d$x) > sdx | abs(d$y) > sdy
+
+p <- ggplot(d, aes(x, y)) +
+  geom_vline(xintercept = 0, colour = "#999999", linewidth = 0.4) +
+  geom_hline(yintercept = 0, colour = "#999999", linewidth = 0.4) +
+  geom_vline(xintercept = c(-sdx, sdx), colour = DE_UP, linetype = "dashed", linewidth = 0.4) +
+  geom_hline(yintercept = c(-sdy, sdy), colour = DE_UP, linetype = "dashed", linewidth = 0.4) +
+  ## every gene drawn as the same plain dot - no subset, no second style for the centre
+  geom_point(colour = CRICK[["blue"]], size = 1.1) +
+  ggrepel::geom_text_repel(aes(label = label), size = 2.5, colour = "#333333",
+                           max.overlaps = Inf, min.segment.length = 0, segment.size = 0.25,
+                           box.padding = 0.45, point.padding = 0.15, seed = 1) +
+  labs(title = "Gene loadings on the first two components",
+       subtitle = sprintf("all %s genes shown | dashed lines at two standard deviations\nPC1 %.1f%%, PC2 %.1f%% of variance",
+                          format(nrow(d), big.mark = ","), pct[["PC1"]], pct[["PC2"]]),
+       x = sprintf("loading on PC1 (%.1f%% of variance)", pct[["PC1"]]),
+       y = sprintf("loading on PC2 (%.1f%% of variance)", pct[["PC2"]])) +
+  theme_crick()
+rn_save_plot(p, "pca_loadings_2d", width = 7.5, height = 7)
+
+## the same dimension pairs offered for the sample plot, at gene level
+load_col <- function(k) sprintf("contrast_P_PCA_estimatePCA%d", k)
+load_links <- sprintf(" The loadings of further dimensions can be viewed interactively: %s.",
+  paste(sprintf('<a href="%s" target="_blank">PC%d against PC%d</a>',
+                vapply(further, function(dd) view_scatter(load_col(as.integer(sub("PC", "", dd[1]))),
+                                                          load_col(as.integer(sub("PC", "", dd[2])))), ""),
+                vapply(further, function(dd) as.integer(sub("PC", "", dd[1])), 0L),
+                vapply(further, function(dd) as.integer(sub("PC", "", dd[2])), 0L)),
+        collapse = ", "))
+
+cat(rn_figure("pca_loadings_2d", paste0(sprintf(
+  "Every gene placed by its contribution to the first two principal components, from the per-gene regression of variance-stabilised expression on the component scores. Dashed lines mark two standard deviations on each axis: %d genes lie beyond them on PC1 and %d on PC2. The 12 most extreme genes at each end of each axis are labelled. All %s genes are drawn; genes near the origin contribute little to either component.",
+  sum(abs(d$x) > sdx), sum(abs(d$y) > sdy), format(nrow(d), big.mark = ",")),
+  link_sentence(view_scatter(xcol, ycol)), load_links)))
+```
+
+```{r pca-loadings, results="asis"}
+items <- lapply(1:3, function(k) {
+  col <- sprintf("contrast_P_PCA_estimatePCA%d", k)
+  d <- genes[, c("gene_name", col, sprintf("contrast_P_padj_PCA%d", k), sprintf("r2_PCA%d", k))]
+  names(d) <- c("gene", "slope", "padj", "r2")
+  d <- d[is.finite(d$slope), ]
+  d <- d[order(-abs(d$slope)), ][1:25, ]
+  p <- ggplot(d, aes(reorder(gene, slope), slope, fill = slope > 0)) + geom_col() + coord_flip() +
+    scale_fill_manual(values = c("TRUE" = DE_UP, "FALSE" = DE_DOWN), guide = "none") +
+    labs(title = sprintf("Genes associated with PC%d", k),
+         subtitle = sprintf("25 strongest of %s genes | %.1f%% of variance",
+                            format(nrow(genes), big.mark = ","), pct[sprintf("PC%d", k)]),
+         x = NULL, y = sprintf("association with PC%d", k)) +
+    theme_crick(base_size = 10)
+  rn_save_plot(p, sprintf("pca_loadings_PC%d", k), width = 6, height = 6)
+  list(label = sprintf("PC%d", k), base = sprintf("pca_loadings_PC%d", k),
+       text = sprintf("The 25 genes most strongly associated with PC%d (%.1f%% of variance), from a per-gene regression of variance-stabilised expression on the component score. Red is a positive association, blue a negative one.", k, pct[sprintf("PC%d", k)]))
+})
+cat(rn_dropdown_figures("pca_loadings_menu", items, prompt = "Select component:"))
+```

@@ -1,0 +1,17 @@
+sampleID	original.sample.id	sample.id
+OBA267A1	Control_non-neuron_1	nonNeuron_Ctrl_1
+OBA267A9	AhR_agonist_non-neuron_1	nonNeuron_AhrAgo_1
+OBA267A2	Control_non-neuron_2	nonNeuron_Ctrl_2
+OBA267A10	AhR_agonist_non-neuron_2	nonNeuron_AhrAgo_2
+OBA267A3	Control_non-neuron_3	nonNeuron_Ctrl_3
+OBA267A11	AhR_agonist_non-neuron_3	nonNeuron_AhrAgo_3
+OBA267A4	Control_non-neuron_4	nonNeuron_Ctrl_4
+OBA267A12	AhR_agonist_non-neuron_4	nonNeuron_AhrAgo_4
+OBA267A5	Control_neuron_1	Neuron_Ctrl_1
+OBA267A13	AhR_agonist_neuron_1	Neuron_AhrAgo_1
+OBA267A6	Control_neuron_2	Neuron_Ctrl_2
+OBA267A14	AhR_agonist_neuron_2	Neuron_AhrAgo_2
+OBA267A7	Control_neuron_3	Neuron_Ctrl_3
+OBA267A15	AhR_agonist_neuron_3	Neuron_AhrAgo_3
+OBA267A8	Control_neuron_4	Neuron_Ctrl_4
+OBA267A16	AhR_agonist_neuron_4	Neuron_AhrAgo_4

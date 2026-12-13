@@ -1,0 +1,18 @@
+[
+  {
+    "numerator": "Neuron_AhrAgo",
+    "reference": "Neuron_Ctrl"
+  },
+  {
+    "numerator": "nonNeuron_AhrAgo",
+    "reference": "nonNeuron_Ctrl"
+  },
+  {
+    "numerator": "Neuron_Ctrl",
+    "reference": "nonNeuron_Ctrl"
+  },
+  {
+    "numerator": "Neuron_AhrAgo",
+    "reference": "nonNeuron_AhrAgo"
+  }
+]

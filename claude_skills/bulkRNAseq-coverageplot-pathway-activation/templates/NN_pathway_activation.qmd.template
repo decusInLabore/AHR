@@ -1,0 +1,38 @@
+---
+title: "<Pathway> activation and sort purity"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-pa, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+source("R/pathway_activation.R")
+rn_init(chapter = "NN_pathway_activation.qmd", html_out = HTML_DIR)
+pa  <- pa_run(".", write = FALSE)          # the Slurm job wrote the same tables to workdir/<module>/
+pw  <- cov_cfg$pathway
+```
+
+### How activation is measured
+<!-- the receptor, the target list and its reference, the formula of the score, the strata -->
+
+### Target induction per stratum
+<!-- figure: log2 normalised expression of each target per sample, by group (group colours from the colour sheet);
+     table: pathway_induction.tsv with the DESeq2 padj of the matching comparison; numbered legend + download -->
+
+### Pathway score per sample
+<!-- figure: score_vs_control per sample by group; say which samples respond and whether any control is elevated -->
+
+### Receptor expression
+<!-- Ahr (receptor) per group: is the receptor expressed in both fractions? a pathway cannot respond without it -->
+
+### Sort purity
+<!-- figure: marker scores (neuronal, glial, smooth muscle, macrophage) per sample; reporter reads per million
+     unmapped reads, expected in the positive stratum only; flag samples whose markers or reporter contradict the label -->
+
+### Coverage of the top targets
+<!-- coverage tracks (bulkRNAseq-coverageplot-plotting) of the receptor and the two strongest targets, group tracks -->
+
+### Interpretation and caveats
+<!-- numbers computed above only; the caveats listed in SKILL.md -->

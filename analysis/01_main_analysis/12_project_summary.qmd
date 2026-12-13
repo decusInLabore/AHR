@@ -1,0 +1,71 @@
+---
+title: "Summary, controls and methods"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-sum, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "12_project_summary.qmd", html_out = HTML_DIR)
+padj_cut <- as.numeric(settings$thresholds$padj)
+```
+
+
+## What the experiment found
+
+```{r sum-headline, results="asis"}
+s <- read_work("dge_summary.tsv")
+lrt_n <- function(id) sum(read.delim(file.path(WORK_DIR, "dge", sprintf("RN19010.%s.lrt.tsv", id)))$padj < padj_cut, na.rm = TRUE)
+genes <- read_work("RN19010.gene.table.tsv")
+top_of <- function(id, n = 5) { d <- read.delim(file.path(WORK_DIR, "dge", sprintf("RN19010.%s.dge.tsv", id)), stringsAsFactors = FALSE)
+  d <- d[!is.na(d$padj) & d$padj < padj_cut, ]; paste(head(d$gene_name[order(d$padj)], n), collapse = ", ") }
+cat(sprintf("<ul>
+<li><b>The AhR agonist changes few genes in neurons.</b> %d genes differ between agonist-treated and control neuronal nuclei at padj &lt; %s (no fold-change cut-off); the most significant are %s.</li>
+<li><b>Non-neuronal cells respond more broadly.</b> %d genes differ between agonist-treated and control non-neuronal nuclei; the most significant are %s.</li>
+<li><b>The sorted fractions differ as expected.</b> %d genes separate neuronal from non-neuronal nuclei in control and %d in agonist-treated animals; the likelihood-ratio tests return %d genes along cell type and %d along treatment.</li>
+</ul>\n",
+ s$significant[1], padj_cut, top_of("comp_1"), s$significant[2], top_of("comp_2"),
+ s$significant[3], s$significant[4], lrt_n("LRT_CellType"), lrt_n("LRT_Treatment")))
+```
+
+## Positive controls
+
+```{r sum-control, results="asis"}
+pw <- settings$pathway
+tg <- intersect(c(pw$core_targets, "Ahr"), genes$gene_name)
+tab <- do.call(rbind, lapply(dge_rows$comparisonID[1:2], function(id) {
+  cmp <- dfModel$comparison[dfModel$comparisonID == id]; k <- contrast_index(id)
+  data.frame(comparison = cmp, gene = tg, log2FC = round(genes[[col_logFC(k, cmp)]][match(tg, genes$gene_name)], 3),
+             padj = signif(genes[[col_padj(k, cmp)]][match(tg, genes$gene_name)], 3)) }))
+sigs <- tab[!is.na(tab$padj) & tab$padj < padj_cut & tab$gene != "Ahr", ]
+rn_table(tab, "RN19010.ahr_target_control", sprintf(
+ "The AhR receptor and its core targets in the two treatment comparisons. Core targets significant at padj < %s: %s. The per-library pathway score and the sort-purity checks are in the AhR pathway chapter.",
+ padj_cut, if (nrow(sigs)) paste(sprintf("%s in %s (log2FC %+.2f)", sigs$gene, sigs$comparison, sigs$log2FC), collapse = "; ") else "none"))
+```
+
+## Reading the result in the light of the controls
+
+```{r sum-reading, results="asis"}
+n1 <- s$significant[1]
+cat(sprintf("<p>The neuronal response (comp_1) is short: %d genes. Read it next to the AhR target genes above - where the canonical targets respond, the agonist reached the neurons and the short list reflects a focused transcriptional programme, not a failed treatment. Two limits of this re-analysis bear on the size of the list: four libraries per group, and public FASTQ files downsampled by the submitter to 25 million reads, which costs power for weakly expressed genes compared with the original full-depth analysis (Obata et al. 2020).</p>\n", n1))
+```
+
+## Downloads
+
+```{r sum-downloads, results="asis"}
+rt <- rn_result_table()
+cat(sprintf('<p>%s One row per gene with every statistic of every comparison (%d columns); the same table drives the interactive views of this project in the bioLOGIC viewer.</p>\n',
+            rn_result_table_sentence(rt), rt$columns))
+```
+
+## Methods
+
+The full methods text, module by module, is in the *Bioinformatics methods* chapter.
+
+## Documentation
+
+```{r sum-session}
+cat(readLines(file.path(WORK_DIR, "deseq2_sessionInfo.txt")), sep = "\n")
+```

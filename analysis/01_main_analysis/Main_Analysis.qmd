@@ -1,0 +1,63 @@
+---
+title: "RN19010 - AhR agonist response of colonic enteric neurons"
+subtitle: "Re-analysis of GEO GSE140292 (bulk nuclear RNA-seq) - Pachnis lab, Yuuki Obata"
+date: today
+---
+
+```{r setup-overview, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "Main_Analysis.qmd", html_out = HTML_DIR)
+```
+
+## The experiment
+
+```{r overview-description, results="asis"}
+cat(paste0("<p>", strsplit(metadata$project$experiment_description, "\n\n", fixed = TRUE)[[1]], "</p>\n", collapse = ""))
+cat(sprintf('<p class="report-note">Source: %s.</p>\n', metadata$project$publication))
+```
+
+## The question this report answers
+
+> Which genes does AhR activation by 3-methylcholanthrene induce in colonic myenteric neurons, and how does the
+> response differ from that of non-neuronal cells of the muscularis externa?
+
+The design carries the question on two axes, cell type and treatment. The report first checks that the agonist
+reached the tissue and that the sorted fractions are what they claim to be, then reads the agonist response
+within each cell type, gene by gene.
+
+```{r overview-design}
+tab <- as.data.frame(table(`cell type` = dfDesign$f_CellType, treatment = dfDesign$f_Treatment))
+names(tab)[3] <- "libraries"
+knitr::kable(tab, row.names = FALSE)
+```
+
+## How the report is organised
+
+| chapter | what it answers |
+|---|---|
+| How to read this report | the conventions, and the checks to run before trusting a result |
+| Getting the data into R or python | how to reproduce or extend any figure yourself |
+| Design and statistical model | which samples, which comparisons, which model |
+| Sequencing and alignment QC | whether the libraries are sound |
+| Sample characterisation | how similar the samples are to each other |
+| Principal component analysis | what separates the samples, and which genes drive it |
+| Heatmaps | expression patterns of the variable, the significant and the AhR target genes |
+| Differential gene expression | the agonist response in each cell type, gene by gene |
+| Likelihood-ratio tests | genes responding along cell type or treatment overall |
+| AhR pathway activation and sort purity | whether the agonist activated AHR, library by library, and whether the sort worked |
+| Hypergeometric enrichment | which gene categories are over-represented among the significant genes |
+| Gene set enrichment analysis | which categories shift together, including shifts too small for single genes |
+| Summary, controls and methods | the controls, the downloads, and how it was all done |
+
+## Provenance in one paragraph
+
+```{r overview-prov, results="asis"}
+nf <- input_data$nfcore_rnaseq
+cat(sprintf(
+  "The public FASTQ files of GEO GSE140292 were processed with %s %s (aligner `%s`, Nextflow %s) against %s %s, Ensembl annotation release %s. Gene-level RSEM counts were used. The analysis settings of this report are recorded in `design/%s.analysis.settings.json`: %s with %s, significance at adjusted p-value < %s with no fold-change cut-off, and %s most variable genes for the exploratory displays.\n",
+  nf$pipeline, nf$pipeline_version, nf$aligner, nf$versions$nextflow,
+  gsub("_", " ", nf$reference$species), nf$reference$genome_build, nf$reference$annotation_release,
+  PROJECT_ID, settings$analysis_scope$de_engine, settings$analysis_scope$model,
+  settings$thresholds$padj, settings$exploratory$n_top_variable_genes))
+```

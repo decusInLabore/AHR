@@ -1,0 +1,18 @@
+{
+  "Coverage_Plots.qmd": {
+    "figures": 0,
+    "tables": 1
+  },
+  "01_gene_coverage.qmd": {
+    "figures": 18,
+    "tables": 2
+  },
+  "02_ahr_pathway_activation.qmd": {
+    "figures": 4,
+    "tables": 3
+  },
+  "03_gene_coverage_survey.qmd": {
+    "figures": 27,
+    "tables": 1
+  }
+}

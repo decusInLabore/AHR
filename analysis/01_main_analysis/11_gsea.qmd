@@ -1,0 +1,221 @@
+---
+title: "Gene set enrichment analysis"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-gsea, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "11_gsea.qmd", html_out = HTML_DIR)
+padj_cut <- as.numeric(settings$thresholds$padj)
+GSEA_DIR <- file.path(WORK_DIR, "gsea")
+ep   <- jsonlite::read_json(file.path(GSEA_DIR, "enrichment_parameters.json"), simplifyVector = TRUE)
+summ <- read.delim(file.path(WORK_DIR, "enrichment", "enrichment_summary.tsv"), stringsAsFactors = FALSE)
+read_fg <- function(id) read.delim(file.path(GSEA_DIR, sprintf("fgsea_%s.tsv", id)), stringsAsFactors = FALSE,
+                                   quote = "", comment.char = "")
+## identical sets held in two collections (e.g. KEGG in c2_KEGG and in the canonical pathways) carry two
+## cat_ids; display tables keep the first row per category name, the Excel downloads keep every row
+dedup <- function(d) d[!duplicated(d$cat_name), ]
+cat_link <- function(d) sprintf('<a href="%s" target="_blank">%s</a>', view_category(d$cat_id), d$cat_name)
+gmt <- fgsea::gmtPathways(file.path(WORK_DIR, "categories", paste0(PROJECT_ID, ".projectGmtFile.gmt")))
+idx <- read.delim(file.path(WORK_DIR, "categories", paste0(PROJECT_ID, ".category_index.tsv")),
+                  stringsAsFactors = FALSE, quote = "", comment.char = "")
+## the ranking used by fgsea: Wald statistic of the genes tested (padj not NA), one row per symbol
+rank_of <- function(id) {
+  de <- read.delim(file.path(WORK_DIR, "dge", sprintf("%s.%s.dge.tsv", PROJECT_ID, id)), stringsAsFactors = FALSE)
+  de <- de[!is.na(de$gene_name) & nzchar(de$gene_name) & is.finite(de$stat) & !is.na(de$padj), ]
+  de <- de[order(-abs(de$stat)), ]; de <- de[!duplicated(de$gene_name), ]
+  sort(setNames(de$stat, de$gene_name), decreasing = TRUE)
+}
+```
+
+Gene set enrichment analysis does not need a significant gene list. It walks the whole ranking of genes and
+asks whether the members of a category sit systematically towards one end. It therefore detects coordinated
+shifts that are too small to make single genes significant, which is the situation in the two agonist
+comparisons of this experiment (18 and 139 significant genes).
+
+```{r gsea-params, results="asis"}
+cat(sprintf("<p>Ranking: %s. Genes ranked: those tested in the comparison (padj not NA after DESeq2 independent filtering), one row per gene symbol. Categories: %s sets from the bioLOGIC category database (collections: %s), tested if %d to %d of their genes are in the ranking. Implementation: fgsea %s (multilevel, eps = 0), seed %d. Adjusted p-values are Benjamini-Hochberg per comparison.</p>\n",
+  ep$ranking, format(ep$n_categories, big.mark = ","), paste(ep$collections, collapse = ", "),
+  ep$min_set_size, ep$max_set_size, ep$fgsea_version, ep$seed))
+```
+
+## How broad is the result?
+
+```{r gsea-breadth}
+br <- data.frame(comparison = summ$comparison, `genes ranked` = summ$genes_ranked,
+                 `sets tested` = summ$gsea_sets_tested,
+                 `padj < 0.05` = summ$gsea_sig,
+                 `padj < 0.01 and |NES| > 2` = summ$gsea_sig_strict,
+                 `padj < 0.05, log2FC ranking` = summ$gsea_sig_logFC_ranking,
+                 `Spearman NES, Wald vs log2FC ranking` = summ$spearman_NES_stat_vs_logFC, check.names = FALSE)
+rn_table(br, "RN19010.gsea_breadth",
+ "How many categories reach significance in each comparison, at the report threshold and at a stricter one, ranked on the Wald statistic (used throughout this chapter) and, for comparison, on the shrunken log2 fold change. The cell-type comparisons call more than a third of the tested sets: the collections overlap heavily, so one biological signal (neuronal versus non-neuronal identity) is counted many times. The agonist comparisons call a few hundred sets, almost none of them with |NES| > 2. The normalised enrichment scores from the two rankings agree closely (Spearman correlation in the last column), so the result does not depend on the choice of ranking statistic.")
+```
+
+## AhR-related categories
+
+The question of the study is whether AhR activation changes gene expression in enteric neurons. The categories
+below were selected by name before looking at the results: xenobiotic metabolism, AhR / AhR-ARNT binding motif
+targets, and the Pachnis lab categories describing Ahr knockout signatures.
+
+```{r gsea-ahr}
+pat <- "XENOBIOTIC|AHR|Ahr_|_Ahr"
+ahr <- do.call(rbind, lapply(seq_len(nrow(dge_rows)), function(i) {
+  d <- dedup(read_fg(dge_rows$comparisonID[i])); d <- d[grepl(pat, d$cat_name), ]
+  if (!nrow(d)) return(NULL)
+  d$comparison <- dge_rows$comparison[i]; d }))
+ahr$category <- cat_link(ahr)
+ahr <- ahr[order(ahr$cat_name, match(ahr$comparisonID, dge_rows$comparisonID)), ]
+out <- ahr[, c("category", "collection", "comparison", "NES", "padj", "size", "leadingEdge")]
+names(out) <- c("category", "collection", "comparison", "NES", "padj", "genes in ranking", "leading edge genes")
+rn_table(out, "RN19010.gsea_ahr_categories", sprintf(
+ "AhR-related categories in every comparison. A positive NES in an agonist comparison (Neuron_AhrAgo_vs_Neuron_Ctrl, nonNeuron_AhrAgo_vs_nonNeuron_Ctrl) means the category moves up with the agonist; in the cell-type comparisons a positive NES means higher in neuronal nuclei. Significant at padj < %s: %d of %d rows. Category names link to the bioLOGIC category view (available once the project is uploaded).",
+ padj_cut, sum(ahr$padj < padj_cut, na.rm = TRUE), nrow(ahr)), max_rows = 200, escape = FALSE)
+```
+
+```{r gsea-ahr-links, results="asis"}
+cat(sprintf("<p><b>Interactive views.</b> %s</p>\n", paste(vapply(dge_rows$comparisonID, function(id)
+  sprintf("%s: <a href=\"%s\" target=\"_blank\">MA</a>, <a href=\"%s\" target=\"_blank\">volcano</a>",
+          dge_rows$comparison[match(id, dge_rows$comparisonID)],
+          view_ma(contrast_index(id), dge_rows$comparison[match(id, dge_rows$comparisonID)]),
+          view_volcano(contrast_index(id), dge_rows$comparison[match(id, dge_rows$comparisonID)])), ""), collapse = " | ")))
+```
+
+```{r gsea-curves, results="asis"}
+## running enrichment score, Crick style; the representative figure of the chapter
+plot_curve <- function(cid, id) {
+  st <- rank_of(id); genes <- intersect(gmt[[cid]], names(st))
+  hit <- names(st) %in% genes; N <- length(st); Nh <- sum(hit)
+  w <- ifelse(hit, abs(st) / sum(abs(st[hit])), -1 / (N - Nh))
+  rs <- cumsum(w)
+  d <- data.frame(rank = seq_len(N), es = rs)
+  f <- read_fg(id); r <- f[f$cat_id == cid, ][1, ]
+  peak <- which.max(abs(rs))
+  ggplot(d, aes(rank, es)) +
+    geom_hline(yintercept = 0, colour = "#666666", linewidth = 0.3) +
+    geom_line(colour = CRICK[["blue"]], linewidth = 0.7) +
+    geom_segment(data = data.frame(x = which(hit)), aes(x = x, xend = x, y = min(rs) - 0.08 * diff(range(rs)),
+                 yend = min(rs) - 0.02 * diff(range(rs))), inherit.aes = FALSE, linewidth = 0.2) +
+    geom_vline(xintercept = peak, linetype = "dotted", colour = "#666666") +
+    labs(title = gsub("_", " ", idx$cat_name[match(cid, idx$cat_id)]),
+         subtitle = sprintf("%s | NES %.2f, padj %s, %d genes in ranking", dge_rows$comparison[dge_rows$comparisonID == id],
+                            r$NES, formatC(r$padj, format = "g", digits = 2), Nh),
+         x = sprintf("gene rank (Wald statistic, %d genes; left = higher in first group)", N), y = "running enrichment score") +
+    theme_crick(base_size = 10)
+}
+sel_names <- c("HALLMARK_XENOBIOTIC_METABOLISM", "V$AHR_Q5")
+items <- list()
+for (nm in sel_names) {
+  cid <- idx$cat_id[match(nm, idx$cat_name)]; if (is.na(cid)) next
+  for (id in dge_rows$comparisonID) {
+    f <- read_fg(id); if (!cid %in% f$cat_id) next
+    base <- sprintf("gsea_curve_%s_%s", gsub("[^A-Za-z0-9]", "", nm), id)
+    rn_save_plot(plot_curve(cid, id), base, width = 7, height = 4.5)
+    nm_h <- gsub("$", "&#36;", nm, fixed = TRUE)   # a bare $ would be read as TeX math by pandoc
+    items[[length(items) + 1]] <- list(label = sprintf("%s - %s", nm_h, dge_rows$comparison[dge_rows$comparisonID == id]),
+      base = base, text = sprintf(
+      "Running enrichment score of %s along the ranking of %s. Genes are ordered by the DESeq2 Wald statistic, most increased in the first-named group on the left; each tick marks a member of the category, the dotted line the maximum deviation that defines the enrichment score. A curve peaking on the left means the category's genes move up together. %s",
+      nm_h, comparison_label(id),
+      paste0(ma_volcano_links(id, cid),
+             link_sentence(view_category(cid), "The interactive bioLOGIC view of this category (resolving once the project is uploaded)"))))
+  }
+}
+cat(rn_dropdown_figures("gsea_curve_menu", items, prompt = "Select category and comparison:"))
+```
+
+## The strongest categories per comparison
+
+```{r gsea-tables}
+items <- lapply(seq_len(nrow(dge_rows)), function(i) {
+  id <- dge_rows$comparisonID[i]; cmp <- dge_rows$comparison[i]
+  d <- read_fg(id); d <- d[!is.na(d$padj) & d$padj < padj_cut, ]
+  n_all <- nrow(d)
+  d <- dedup(d[order(-abs(d$NES)), ])
+  d$category <- cat_link(d)
+  out <- d[, c("category", "collection", "NES", "padj", "size", "NES_logFC_ranking", "leadingEdge")]
+  names(out) <- c("category", "collection", "NES", "padj", "genes in ranking", "NES (log2FC ranking)", "leading edge genes")
+  list(label = cmp, df = out, base = sprintf("RN19010.gsea_%s", id), text = paste0(sprintf(
+    "Gene sets enriched in %s at padj < %s, ordered by the absolute normalised enrichment score (NES). A positive score means the category sits towards the end of the ranking that is higher in the first-named group. The leading edge lists (up to 50 of) the genes that carry the signal. %d of %d tested sets reach padj < %s (%d after collapsing identical category names held in two collections). Category names link to the bioLOGIC category view.",
+    comparison_label(id), padj_cut, n_all, nrow(read_fg(id)), padj_cut, nrow(d)), ma_volcano_links(id)))
+})
+rn_dropdown_tables("gsea_menu", items, prompt = "Select comparison:", max_rows = 200, escape = FALSE)
+```
+
+## Top categories up and down
+
+```{r gsea-bars, results="asis"}
+items <- list()
+for (i in seq_len(nrow(dge_rows))) {
+  id <- dge_rows$comparisonID[i]; cmp <- dge_rows$comparison[i]
+  d <- read_fg(id); d <- dedup(d[!is.na(d$padj) & d$padj < padj_cut, ])
+  if (!nrow(d)) next
+  up <- head(d[d$NES > 0, ][order(-d$NES[d$NES > 0]), ], 12); dn <- head(d[d$NES < 0, ][order(d$NES[d$NES < 0]), ], 12)
+  k <- rbind(up, dn)
+  k$label <- make.unique(substr(gsub("_", " ", k$cat_name), 1, 60), sep = " ")
+  p <- ggplot(k, aes(reorder(label, NES), NES, fill = NES > 0)) + geom_col() + coord_flip() +
+    scale_fill_manual(values = c("TRUE" = DE_UP, "FALSE" = DE_DOWN), guide = "none") +
+    labs(title = sprintf("Strongest categories: %s", cmp), subtitle = fig_subtitle(id, thresholds = FALSE),
+         x = NULL, y = "normalised enrichment score") +
+    theme_crick(base_size = 9)
+  base <- sprintf("gsea_top_%s", id); rn_save_plot(p, base, width = 8.5, height = 6.5)
+  items[[length(items) + 1]] <- list(label = cmp, base = base, text = paste0(sprintf(
+    "Up to twelve most positively (red) and twelve most negatively (blue) enriched categories in %s, by normalised enrichment score, among those reaching padj < %s. Positive scores: higher in the first-named group.",
+    comparison_label(id), padj_cut), ma_volcano_links(id)))
+}
+cat(rn_dropdown_figures("gsea_bar_menu", items, prompt = "Select comparison:"))
+```
+
+## Diagnostic view
+
+The two diagnostic figures place every tested category, first by size against enrichment score, then by
+enrichment score against adjusted p-value. They show the breadth of the result directly.
+
+```{r gsea-size, results="asis"}
+items <- list()
+for (i in seq_len(nrow(dge_rows))) {
+  id <- dge_rows$comparisonID[i]; cmp <- dge_rows$comparison[i]
+  d <- read_fg(id); d <- d[is.finite(d$NES) & !is.na(d$padj), ]
+  d$sig <- d$padj < padj_cut
+  p <- ggplot(d, aes(size, NES, colour = sig)) + geom_point(size = .6, alpha = .6) + scale_x_log10() +
+    scale_colour_manual(values = c("FALSE" = NS_GREY, "TRUE" = DE_UP),
+                        labels = c("FALSE" = "padj >= 0.05", "TRUE" = "padj < 0.05"), name = NULL) +
+    geom_hline(yintercept = 0, colour = "#666666", linewidth = 0.3) +
+    labs(title = sprintf("Category size and enrichment: %s", cmp), subtitle = fig_subtitle(id),
+         x = "genes of the category in the ranking (log scale)", y = "normalised enrichment score") +
+    theme_crick(base_size = 10)
+  base <- sprintf("gsea_size_%s", id); rn_save_plot(p, base, width = 7.5, height = 5.5)
+  items[[length(items) + 1]] <- list(label = cmp, base = base, text = paste0(sprintf(
+    "Every tested category of %s by its size in the ranking and its normalised enrichment score; categories with padj < %s in red. Large categories reach significance at smaller scores, because the score of a large set is estimated more precisely.",
+    comparison_label(id), padj_cut), ma_volcano_links(id)))
+}
+cat(rn_dropdown_figures("gsea_size_menu", items, prompt = "Select comparison:"))
+```
+
+```{r gsea-volcano, results="asis"}
+items <- list()
+for (i in seq_len(nrow(dge_rows))) {
+  id <- dge_rows$comparisonID[i]; cmp <- dge_rows$comparison[i]
+  d <- read_fg(id); d <- d[is.finite(d$NES) & !is.na(d$padj), ]
+  d$sig <- d$padj < padj_cut & abs(d$NES) > 2
+  lab <- head(dedup(d[order(-abs(d$NES)), ]), 8)
+  p <- ggplot(d, aes(NES, -log10(padj), colour = sig)) + geom_point(size = .6, alpha = .6) +
+    scale_colour_manual(values = c("FALSE" = NS_GREY, "TRUE" = DE_UP),
+                        labels = c("FALSE" = "other", "TRUE" = "padj < 0.05 and |NES| > 2"), name = NULL) +
+    geom_hline(yintercept = -log10(padj_cut), linetype = "dotted", colour = "#666666") +
+    geom_vline(xintercept = c(-2, 2), linetype = "dashed", colour = "#666666") +
+    ggrepel::geom_text_repel(data = lab, aes(label = substr(gsub("_", " ", cat_name), 1, 40)),
+                             size = 2.4, show.legend = FALSE, max.overlaps = 15,
+                             min.segment.length = 0, segment.size = 0.3, colour = "black") +
+    labs(title = sprintf("All tested categories: %s", cmp), subtitle = fig_subtitle(id, thresholds = FALSE),
+         x = "normalised enrichment score", y = "-log10 adjusted p") +
+    theme_crick(base_size = 10)
+  base <- sprintf("gsea_nes_padj_%s", id); rn_save_plot(p, base, width = 7.5, height = 6)
+  items[[length(items) + 1]] <- list(label = cmp, base = base, text = paste0(sprintf(
+    "Every tested category of %s placed by normalised enrichment score and adjusted p-value (category level; the gene-level MA and volcano plots are in the differential expression chapter). Dotted line: padj = %s; dashed lines: |NES| = 2. The eight categories with the largest absolute score are labelled.",
+    comparison_label(id), padj_cut), ma_volcano_links(id)))
+}
+cat(rn_dropdown_figures("gsea_nes_padj_menu", items, prompt = "Select comparison:"))
+```

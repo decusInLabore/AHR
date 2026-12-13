@@ -1,0 +1,7 @@
+"comparison"	"comparisonID"	"test"	"type"	"model"	"reducedModel"	"normalizeAllSamplesTogether"	"betaPrior"
+"Neuron_AhrAgo_vs_Neuron_Ctrl"	"comp_1"	"Wald"	"DGE"	"~ condition"	""	FALSE	TRUE
+"nonNeuron_AhrAgo_vs_nonNeuron_Ctrl"	"comp_2"	"Wald"	"DGE"	"~ condition"	""	FALSE	TRUE
+"Neuron_Ctrl_vs_nonNeuron_Ctrl"	"comp_3"	"Wald"	"DGE"	"~ condition"	""	FALSE	TRUE
+"Neuron_AhrAgo_vs_nonNeuron_AhrAgo"	"comp_4"	"Wald"	"DGE"	"~ condition"	""	FALSE	TRUE
+"LRT_CellType"	"LRT_CellType"	"LRT"	"LRT"	"~ condition"	"~1"	FALSE	""
+"LRT_Treatment"	"LRT_Treatment"	"LRT"	"LRT"	"~ condition"	"~1"	FALSE	""

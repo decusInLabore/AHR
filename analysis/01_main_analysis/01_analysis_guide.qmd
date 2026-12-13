@@ -1,0 +1,61 @@
+---
+title: "How to read this report"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-guide, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "01_analysis_guide.qmd", html_out = HTML_DIR)
+```
+
+
+## What each chapter is for
+
+This report is read in the order of the sidebar. The early chapters establish whether the data are sound
+and what structure they contain; the later chapters answer the biological question. If you only want the
+answer, read *Differential gene expression*, *AhR pathway activation and sort purity* and *Summary, controls and
+methods*.
+
+## Conventions used throughout
+
+- **Every figure and table is numbered continuously** across the whole report and can be downloaded from the
+  link in its legend. The figure in the page is a picture; the pdf behind the link is the vector original.
+- **Group sizes are stated in every legend.** The four groups of this experiment are balanced (four libraries
+  each: neuronal and non-neuronal nuclei, AhR agonist and control).
+- **Links marked *interactive*** open the same data in the bioLOGIC viewer, where the axes can be changed and
+  individual genes looked up. They work once this project has been uploaded to the viewer.
+- **Positive log2 fold change means higher in the first-named group** of a comparison. The comparison names
+  spell this out, for example `Neuron_AhrAgo_vs_Neuron_Ctrl` is neuronal nuclei of AhR agonist (3MC) treated mice
+  relative to neuronal nuclei of control (corn oil) mice.
+- **Adjusted p-values** are Benjamini-Hochberg corrected within each comparison. The report calls a gene
+  significant at `padj < 0.05`. **No fold-change cut-off is applied** - not in the tables, not in the gene lists
+  and not for highlighting in the figures; fold changes are used for ranking only.
+
+## Technical checks to run before trusting a result
+
+1. **Did the agonist reach the tissue?** The *AhR pathway activation* chapter reads the canonical AHR target
+   genes (Cyp1a1, Cyp1b1, Ahrr, Tiparp) in every library. If they do not move in the treated animals, an absent
+   genome-wide response says nothing about AHR biology.
+2. **Is the neuronal fraction neuronal?** The same chapter checks neuronal and non-neuronal marker genes and the
+   eGFP-KASH reporter reads that labelled the neuronal nuclei. A contaminated fraction blurs every neuronal result.
+3. **Do the samples group as expected?** The PCA chapter shows which factor dominates the variation. Cell type
+   is expected to dominate; the treatment effect is expected to be small.
+4. **Is a gene list long enough to interpret?** A comparison with a handful of significant genes supports
+   statements about those genes, not about pathways.
+5. **Is the depth sufficient?** The public FASTQ files were downsampled by the submitter to 25 million reads per
+   library, so weakly expressed genes have less power than in the original full-depth analysis.
+
+## Where the numbers come from
+
+```{r guide-prov, results="asis"}
+p <- jsonlite::read_json(file.path(WORK_DIR, "deseq2_parameters.json"), simplifyVector = TRUE)
+cat(sprintf(
+"Counts are gene-level RSEM expected counts, rounded for DESeq2. Of %s genes in the matrix, %s passed the
+expression filter (a total of at least %s reads across the %d libraries). Differential expression used
+%s %s with shrinkage type `%s`; each comparison was fitted on its own samples, as the model table declares.\n",
+format(p$n_genes_in, big.mark = ","), format(p$n_genes_kept, big.mark = ","), p$count_cut_off,
+nrow(dfDesign), p$de_engine, p$DESeq2_version, p$shrinkage))
+```

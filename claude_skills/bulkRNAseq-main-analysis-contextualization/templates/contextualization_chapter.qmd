@@ -1,0 +1,222 @@
+---
+title: "The results in the context of the published literature"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-ctx, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "09c_literature_context.qmd", html_out = HTML_DIR)
+
+## Everything in the "published" register comes from these two files, which the skill module
+## bulkRNAseq-main-analysis-contextualization builds and check_citations.py verifies: each quote
+## below was found verbatim in the stored source text. Nothing here is written from memory.
+CTX_DIR <- file.path(WORK_DIR, "contextualization")
+refs   <- read.delim(file.path(CTX_DIR, "references.tsv"), stringsAsFactors = FALSE, quote = "")
+claims <- read.delim(file.path(CTX_DIR, "claims.tsv"),     stringsAsFactors = FALSE, quote = "")
+getr   <- function(k) refs[match(k, refs$key), ]
+
+## "Author et al. year" with a link to doi.org, plus the access marker the analyst has to see
+cite <- function(k) {
+  r <- getr(k)
+  au <- sub(",.*", "", r$authors); au <- sub(" [A-Z]+$", "", au)
+  lab <- sprintf("%s et al. %s", au, r$year)
+  if (r$type == "preprint") lab <- paste(lab, "(preprint)")
+  if (r$access == "abstract_only")    lab <- paste(lab, "(abstract only)")
+  if (r$access == "preprint_version") lab <- paste(lab, "(read as preprint)")
+  sprintf('<a href="https://doi.org/%s" target="_blank">%s</a>', r$doi, lab)
+}
+## resolve every reference marker in a block of prose (markers look like ref colon key, in brackets)
+rp <- function(txt) {
+  for (k in unique(regmatches(txt, gregexpr("(?<=\\[ref:)[A-Za-z0-9_-]+(?=\\])", txt, perl = TRUE))[[1]]))
+    txt <- gsub(sprintf("[ref:%s]", k), cite(k), txt, fixed = TRUE)
+  txt
+}
+say <- function(txt) cat(rp(txt), "\n")
+## a claim rendered as the authors wrote it: short verbatim quote + source
+quote_of <- function(id) {
+  cl <- claims[match(id, claims$claim_id), ]
+  sprintf('<blockquote class="rn-quote">&ldquo;%s&rdquo;<br><span class="rn-quote-src">%s &mdash; %s</span></blockquote>',
+          cl$quote, cite(cl$ref_key), cl$location)
+}
+qt <- function(...) cat(paste0(vapply(c(...), quote_of, ""), collapse = "\n"), "\n")
+
+## ---- numbers of THIS dataset: read back from the saved tables, never typed ----------------------
+genes  <- read_work("RN19010.gene.table.tsv")
+dge    <- function(id) read.delim(file.path(WORK_DIR, "dge", sprintf("RN19010.%s.dge.tsv", id)), stringsAsFactors = FALSE)
+d1 <- dge("comp_1"); d2 <- dge("comp_2"); d3 <- dge("comp_3")
+val <- function(d, g, what = "log2FoldChange") { v <- d[match(g, d$gene_name), what]; if (length(v) == 0) NA else v }
+fmt_p <- function(p) if (is.na(p)) "not testable" else if (p < 1e-4) format(p, digits = 2, scientific = TRUE) else format(round(p, 4), nsmall = 4)
+gene_line <- function(d, g) sprintf("log2FC %.2f, padj %s", val(d, g), fmt_p(val(d, g, "padj")))
+n_sig <- function(d) sum(d$padj < 0.05, na.rm = TRUE)
+sc <- read.delim(file.path(PROJECT, "workdir", "02_coverage_plots", "pathway_score.tsv"), stringsAsFactors = FALSE)
+```
+
+The chapters before this one report what the data show. This chapter asks a different question: how do those
+results sit in the published literature, up to the end of 2026, and what could still be done with the dataset.
+
+::: {.callout-note}
+## How to read this chapter
+
+Three registers are kept apart and labelled.
+
+1. **Published** - what a publication reports. Every statement names its publication, and the claims the chapter builds on are quoted in the authors' own words, with the source given. Each quote was checked against the stored text of that publication, so nothing here is written from memory.
+2. **This dataset** - numbers computed in this chapter from the saved result tables of this analysis.
+3. **Proposed** - suggestions of this report, not findings. They are marked as such.
+
+A reference marked *(abstract only)* was read as an abstract, so claims from it stay at the level the
+abstract states. A reference marked *(read as preprint)* was read in its preprint version while the journal
+version was not accessible. The publications that could not be read in full are listed at the end of the
+chapter with their DOIs, so they can be obtained and added.
+:::
+
+## The questions this chapter asks
+
+```{r ctx-questions, results="asis"}
+cat("<ol>",
+"<li>Does the literature still support AhR as a receptor expressed and active in enteric neurons?</li>",
+"<li>How do the AhR target genes seen here compare with the targets reported since?</li>",
+"<li>What has been published about Kcnj12 / Kir2.2, the effector gene of the original study?</li>",
+"<li>Where does this dataset sit among the enteric nervous system transcriptome resources now available?</li>",
+"<li>What has been learned since about microbiota, neurons and AhR that this dataset could speak to?</li>",
+"</ol>", sep = "\n")
+```
+
+## AhR in enteric neurons: the receptor
+
+```{r ctx-receptor, results="asis"}
+say("The source study of this dataset placed the receptor in the myenteric plexus and proposed a sensing role for it [ref:obata2020].")
+qt("C01", "C02")
+say(sprintf("<p><b>This dataset.</b> Ahr is higher in neuronal than in non-neuronal nuclei of control mice (comp_3, %s), which is consistent with that observation. The agonist itself does not change Ahr in neurons (comp_1, %s).</p>",
+            gene_line(d3, "Ahr"), gene_line(d1, "Ahr")))
+say("Later work keeps the receptor in the enteric nervous system but makes the picture more conditional. Its function differs along the gut [ref:sun2025], and AhR is not a neuronal receptor only: in the intestine it is expressed across several cell types [ref:stockinger2021], including the endothelium [ref:wiggins2023], and epithelial AhR activity follows a proximal-to-distal gradient [ref:zhou2023].")
+qt("C07", "C08", "C26")
+say("<p><b>Relevance here.</b> This dataset is colonic. A result obtained in the colon cannot be carried to the small intestine, which the region-specific work above makes explicit. The non-neuronal fraction sorted here is a mixture of all those AhR-expressing cell types, which is one reason the non-neuronal response is more variable than the neuronal one.</p>")
+```
+
+## The target genes
+
+```{r ctx-targets, results="asis"}
+say(sprintf("<p><b>This dataset.</b> In neurons the agonist induces the canonical feedback targets: Ahrr (%s) and Cyp1a1 (%s). In the non-neuronal fraction Cyp1a1 responds more strongly (%s) and Tiparp approaches the threshold (%s). The whole neuronal comparison has %d genes at padj &lt; 0.05 and the non-neuronal one %d.</p>",
+            gene_line(d1, "Ahrr"), gene_line(d1, "Cyp1a1"), gene_line(d2, "Cyp1a1"), gene_line(d2, "Tiparp"), n_sig(d1), n_sig(d2)))
+say("Why these genes and not others is itself a published result: CYP1A1 is not only a target but the enzyme that clears the ligands, so its induction terminates the signal [ref:schiering2017]. The original study used exactly that feedback as a tool, overexpressing Cyp1a1 in enteric neurons to deprive them of ligand [ref:obata2020], and restored motility by feeding a pro-ligand diet [ref:obata2020].")
+qt("C05", "C06", "C31")
+say("The outcome of AhR activation depends on which ligand is present [ref:diaz2025], and the receptor is now described as an integrator of environmental and endogenous cues [ref:review2026]. The agonist used here, 3-methylcholanthrene, is a strong synthetic one; it shows that the pathway is intact and inducible in these neurons, but it does not report what a microbial ligand would do.")
+qt("C11", "C29")
+say(sprintf("<p><b>This dataset.</b> The Nrf2 gene Nfe2l2 is also induced in neurons (%s), consistent with the oxidative-stress arm of the response being engaged alongside the canonical targets.</p>", gene_line(d1, "Nfe2l2")))
+```
+
+## Kcnj12 / Kir2.2: the effector gene
+
+```{r ctx-kcnj12, results="asis"}
+say("The original study proposed Kcnj12 as the link from the receptor to neuronal excitability, and supported it with single-cell RNAscope rather than with the sequencing alone [ref:obata2020].")
+qt("C03", "C04")
+say(sprintf("<p><b>This dataset.</b> Kcnj12 moves in the expected direction in treated neurons but is not significant: %s. It is higher in neuronal than non-neuronal nuclei (comp_3, %s). The 18 significant genes of the neuronal comparison do not include it. On these data alone, Kcnj12 is a candidate, not a result.</p>",
+            gene_line(d1, "Kcnj12"), gene_line(d3, "Kcnj12")))
+say("Independent support has appeared from outside the enteric nervous system: in gut-projecting nociceptors, AhR activation raised the same channel [ref:habibyan2026].")
+qt("C12")
+say("<p>That work is a preprint and concerns TRPV1+ sensory neurons, not myenteric neurons, so it is convergent evidence rather than a replication. It does, however, make the receptor-to-potassium-channel link less dependent on a single study.</p>")
+```
+
+## What AhR does in neurons beyond this pathway
+
+```{r ctx-neuron-ahr, results="asis"}
+say("Three lines of work published since place neuronal AhR in a wider frame. In the central and peripheral nervous system, ligand-activated AhR acts against axon growth [ref:halawani2026]. In the enteric nervous system, strong exogenous ligands are toxic: TCDD reduces neuron numbers and delays motility in an Ahr-dependent way [ref:vijay2023], through a ceramide pathway with identified AhR target genes [ref:anitha2024]. And in a sepsis model, AhR activation on enteric nerves improved motility [ref:zhang2025].")
+qt("C13", "C09", "C10", "C14")
+say(sprintf("<p><b>This dataset.</b> The ceramide-pathway genes named in that work are not induced here in neurons (Sptlc2 %s; Smpd2 %s), which is what one would expect 14 h after a single agonist dose rather than after weeks of a persistent pollutant.</p>",
+            gene_line(d1, "Sptlc2"), gene_line(d1, "Smpd2")))
+say("<p><b>Taken together</b> (proposed reading): the same receptor appears beneficial or harmful depending on ligand, dose and duration. This dataset is a single, short, strong-agonist exposure - it characterises the inducible programme, not the physiological set point.</p>")
+```
+
+## Where this dataset sits among ENS transcriptome resources
+
+```{r ctx-resources, results="asis"}
+say("When these libraries were generated, bulk nuclear RNA-seq of sorted enteric nuclei was a way around a hard sampling problem [ref:obata2022]. Since then the field has moved to single-cell and single-nucleus resolution: class taxonomies of myenteric neurons [ref:morarach2021], mouse and human atlases [ref:drokhlyansky2020], a meta-atlas harmonising subtype definitions [ref:benthal2026], and a survey that also asks how far mouse subsets correspond to human ones [ref:millett2025].")
+qt("C16", "C17", "C18", "C19")
+say("Enteric neuron *states*, not only types, are now the unit of analysis: regional profiling under microbial and inflammatory challenge identified state transitions with a measurable effect on transit [ref:tan2025], and in ageing mice the neuronal transcriptome is preserved while glial identities erode [ref:archontidi2026].")
+qt("C15", "C20")
+say(sprintf("<p><b>This dataset.</b> Bulk nuclear profiles of four libraries per group cannot resolve states. What they do have is depth per group on a defined perturbation: of the %s genes tested, %d separate neuronal from non-neuronal nuclei at padj &lt; 0.05 in the control comparison. The value of this dataset today is as a clean cell-type-resolved agonist response, not as a cell atlas.</p>",
+            format(nrow(d3), big.mark = ","), n_sig(d3)))
+say(sprintf("<p><b>This dataset.</b> Two of the state-control genes reported in that regional profiling behave as cell-type markers here rather than as treatment-responsive genes (Edf1 comp_1 %s; Mitf comp_1 %s).</p>",
+            gene_line(d1, "Edf1"), gene_line(d1, "Mitf")))
+```
+
+## Microbiota, neurons and the ligand supply
+
+```{r ctx-microbiota, results="asis"}
+say("The motivation of the original study was the microbial origin of AhR ligands. Work since has shown repeatedly that the microbiota shapes the enteric nervous system: depletion costs neurons [ref:vicentini2021], recovery is driven by identifiable bacterial metabolites [ref:aydin2024], the effect is partly immune-mediated and region-dependent [ref:marques2025], and nutrient sensing by enteric neurons runs through the epithelium rather than directly [ref:fung2025].")
+qt("C22", "C21", "C23", "C27")
+say("<p><b>This dataset.</b> None of these can be tested here: all 16 libraries are from SPF mice, and the only experimental variable is the agonist. The germ-free arm of the original study is a separate set of libraries in the same GEO SuperSeries [ref:obata2020].</p>")
+qt("C32", "C30")
+```
+
+## Directions for this dataset
+
+```{r ctx-directions, results="asis"}
+say("<p><i>The following are proposals of this report, not findings.</i></p>")
+cat("<ol>",
+"<li><b>Join the sibling series.</b> The germ-free and SPF neuronal libraries of the same study sit in the same SuperSeries. Re-processing them through this pipeline, with one reference and one set of thresholds, would let the microbiota-dependent and agonist-dependent gene sets be compared directly instead of across two annotations.</li>",
+"<li><b>Place the response on the current cell-type map.</b> Scoring the published enteric neuron subtype signatures against these bulk profiles would show which neuron classes the sorted nuclei represent, and deconvolution against a single-cell atlas would give approximate class proportions per library.</li>",
+"<li><b>Use the non-neuronal fraction.</b> It was sorted as a control, but it is a muscularis externa cell mixture with a clear agonist response of its own, strongest in Cyp1a1. It supports asking which non-neuronal cell type carries that response.</li>",
+"<li><b>Treat the pathway score as the quantity of interest.</b> The induction is a small, coherent signature rather than a long gene list. Reporting the pathway score per library, as this report does, is a more honest summary of the effect size than a count of significant genes.</li>",
+"</ol>", sep = "\n")
+```
+
+## Follow-up analyses
+
+```{r ctx-followup-analyses, results="asis"}
+say("<p><i>Proposed; each is computational and uses data that already exist.</i></p>")
+cat("<ol>",
+"<li><b>Regulon-level test.</b> Score the xenobiotic-response-element target set as a whole instead of gene by gene. With four libraries per group this has more power than per-gene testing and matches how the pathway behaves.</li>",
+"<li><b>Reference-version check.</b> This re-analysis used Ensembl GRCm39 r116; the original used GRCm38. Lifting the original gene lists over and repeating the comparison would separate genuine differences from annotation changes, which the paper comparison flagged as an open point for three genes.</li>",
+"<li><b>Power statement for Kcnj12.</b> Estimate what group size would be needed to call an effect of the size observed here. That turns a non-significant candidate into a concrete experimental requirement.</li>",
+"<li><b>Cross-dataset response comparison.</b> Compare the agonist response found here with published AhR-activation signatures from intestinal epithelium, endothelium and immune cells to see what is shared and what is neuron-specific.</li>",
+"<li><b>Sort-purity model.</b> One control library carries more reporter reads than its group. Estimating a per-library neuronal fraction and carrying it as a covariate would show how sensitive the conclusions are to sort purity.</li>",
+"</ol>", sep = "\n")
+```
+
+## Follow-up experiments
+
+```{r ctx-followup-experiments, results="asis"}
+say("<p><i>Proposed; each addresses a question these data raise but cannot answer.</i></p>")
+cat("<ol>",
+"<li><b>Single-nucleus RNA-seq of the same design.</b> The limiting factor here is that bulk profiles average over neuron classes. The same agonist experiment at single-nucleus resolution would show whether the response is uniform or restricted to particular classes.</li>",
+"<li><b>A physiological ligand, and a time course.</b> 3-methylcholanthrene is a strong synthetic agonist given once. A microbial or dietary ligand, sampled at several time points, would show which part of the programme is engaged under conditions the gut actually encounters.</li>",
+"<li><b>Region comparison within one experiment.</b> Published work reports opposite effects of neuronal AhR in ileum and colon. Profiling both regions from the same animals would establish whether the colonic programme reported here is region-specific.</li>",
+"<li><b>Direct test of the channel.</b> Electrophysiology on myenteric neurons with and without agonist, and with Kcnj12 removed, would test the excitability step itself rather than its transcriptional shadow.</li>",
+"<li><b>Cell-type attribution in the non-neuronal fraction.</b> Sorting glia, smooth muscle and macrophages separately would show which of them produces the strong non-neuronal Cyp1a1 response seen here.</li>",
+"</ol>", sep = "\n")
+```
+
+## Limitations of this context
+
+```{r ctx-limits, results="asis"}
+nf <- sum(refs$access != "full_text")
+say(sprintf("<p>This chapter rests on %d publications. %d were read in full, %d were read as a preprint version of the journal article, and %d were available as abstract only; claims from an abstract are marked and stay at the level the abstract states. Literature searching was done through Europe PMC with recorded queries, so a relevant paper not indexed there, or not matching those queries, may be missing. The survey is a context chapter, not a systematic review.</p>",
+            nrow(refs), sum(refs$access == "full_text"), sum(refs$access == "preprint_version"), sum(refs$access == "abstract_only")))
+```
+
+## Publications to obtain
+
+```{r ctx-retrieval}
+ret <- read.delim(file.path(CTX_DIR, "RN19010.doi_retrieval_list.tsv"), stringsAsFactors = FALSE, quote = "")
+ret$doi <- sprintf('<a href="https://doi.org/%s" target="_blank">%s</a>', ret$doi, ret$doi)
+show <- ret[, c("key", "doi", "title", "year", "journal", "current_access")]
+names(show) <- c("reference", "DOI", "title", "year", "journal", "read as")
+rn_table(show, "literature_to_obtain",
+  sprintf("The %d publications of this chapter that were not read in full, with their DOIs for retrieval. Upload the PDF of any of them and the chapter can be rebuilt with the quote checked against the published text. 'preprint_version' means the preprint was read in full but the journal version was not; 'abstract_only' means only the abstract was available, and claims from it are marked in the text.",
+          nrow(ret)), escape = FALSE)
+```
+
+```{r ctx-references}
+r2 <- refs[order(refs$year, refs$first_author), ]
+r2$ref <- sprintf('%s (%s) %s <i>%s</i>. <a href="https://doi.org/%s" target="_blank">%s</a>',
+                  r2$authors, r2$year, r2$title, r2$journal, r2$doi, r2$doi)
+show <- data.frame(key = r2$key, reference = r2$ref, type = r2$type, `read as` = r2$access,
+                   `used for` = r2$why, check.names = FALSE)
+rn_table(show, "literature_references",
+  sprintf("The %d publications cited in this chapter, with what each was used for and how much of it was read. Every statement in the chapter points to one of these, and every quoted claim was verified against the stored text of its source.", nrow(r2)),
+  escape = FALSE)
+```

@@ -1,0 +1,11 @@
+{
+  "_comment": "Copy to config/local_connection.json (git-ignored) and fill in. Scripts overlay these values on the settings record at run time; the public repository never holds them.",
+  "db_host": "<bioLOGIC MySQL host>",
+  "db_port": "<port - not the MySQL default>",
+  "db_user": "<house DB user>",
+  "pwd_file": "<path of the house password file>",
+  "nemo_login": "<NEMO login node>",
+  "nemo_user": "<your NEMO username>",
+  "libreoffice_sif_source": "<verified copy of gotenberg_9.11.1-libreoffice.sif, sha256 in envs/libreoffice/libreoffice_image.json>",
+  "leak_check_pattern": "<regex of identifiers of other projects / people that must never appear in this repo>"
+}

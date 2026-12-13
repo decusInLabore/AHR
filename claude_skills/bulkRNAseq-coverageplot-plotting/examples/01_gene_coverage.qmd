@@ -1,0 +1,170 @@
+---
+title: "Coverage of Ahr, its target genes and the sort markers"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-genes, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "01_gene_coverage.qmd", html_out = HTML_DIR)
+groups  <- cov_groups()
+grp_txt <- group_n_text()
+genes   <- cov_cfg$genes
+role_of <- setNames(vapply(genes, `[[`, "", "role"), vapply(genes, `[[`, "", "symbol"))
+note_of <- setNames(vapply(genes, `[[`, "", "note"), names(role_of))
+prep <- lapply(names(role_of), function(s) {
+  obj <- cov_focus(read_gene_coverage(s))
+  list(symbol = s, obj = obj, ref = cov_reference_transcript(obj, NULL), ntx = length(unique(obj$exons$transcript_id)))
+})
+names(prep) <- names(role_of)
+ahr_genes    <- names(role_of)[role_of %in% c("receptor", "target", "context")]
+marker_genes <- names(role_of)[role_of %in% c("marker", "control")]
+fr <- locus_fragments()
+## DESeq2 results of the main analysis for the module genes
+de <- function(comp, gs) {
+  d <- read_dge(comp); d <- d[d$gene_name %in% gs, ]
+  d[match(gs, d$gene_name), c("gene_name", "baseMean", "log2FoldChange", "padj")]
+}
+gene_table <- function(gs, comps) {
+  m <- tapply(fr$normalised, list(fr$gene, factor(fr$sample.group, levels = sample_groups)), mean)[gs, , drop = FALSE]
+  out <- data.frame(gene = gs, role = role_of[gs], round(m, 0), check.names = FALSE, row.names = NULL)
+  names(out)[-(1:2)] <- paste("locus fragments", colnames(m))
+  for (cp in comps) {
+    d <- de(cp, gs)
+    out[[sprintf("log2FC %s (%s)", cp, comp_label(cp))]] <- round(d$log2FoldChange, 2)
+    out[[sprintf("padj %s", cp)]] <- d$padj
+  }
+  out
+}
+xref <- function(item_genes, prefix, view, label_fun, text_fun, height_fun, sample_view = FALSE) {
+  lapply(prep[item_genes], function(p) {
+    base <- sprintf("%s_%s", prefix, tolower(p$symbol))
+    fig <- if (sample_view) {
+      cov_plot_samples(p$obj, groups, sample_cols, view = view, reference = p$ref,
+                       title = sprintf("%s - %s, per library", p$symbol, if (view == "exons") "exons" else "whole locus"))
+    } else {
+      cov_plot_gene(p$obj, groups, group_cols, view = view, reference = p$ref,
+                    title = sprintf("%s - %s", p$symbol, if (view == "exons") "exons (introns compressed)" else "whole locus"),
+                    subtitle = grp_txt)
+    }
+    rn_save_plot(fig, base, width = 12, height = height_fun(p))
+    list(label = label_fun(p), base = base, text = text_fun(p))
+  })
+}
+dropped_txt <- function(p) if (length(p$obj$dropped_tx)) sprintf(" Not drawn (read-through models spanning more than three times the gene): %s.", paste(p$obj$dropped_tx, collapse = ", ")) else ""
+```
+
+This chapter shows where the reads fall along the AhR receptor gene, its canonical target genes and the marker
+genes of the sort. The tracks are ordered agonist above control within each cell type (Neuron, then
+nonNeuron), so the effect of the agonist is read between neighbouring tracks of the same colour family and the
+difference between the sorted fractions between the upper and lower pair. How the tracks and the replicate
+shading are computed is described on the [overview page](Coverage_Plots.html).
+
+## AhR receptor and target genes
+
+*Ahr* encodes the receptor. *Cyp1a1*, *Ahrr*, *Cyp1b1* and *Tiparp* are direct, xenobiotic-response-element
+driven AHR targets chosen from the literature before the data were analysed
+(`design/RN19010.ahr_target_survey.md`); *Kcnj12* is a neuron-specific effector reported with *Cyp1a1* in
+the publication and is shown for context only. Table `r rn_env$tab0 + 1` gives the gene-level DESeq2 result of
+the agonist comparisons in both cell types next to the fragment counts of the drawn locus.
+
+```{r ahr-table}
+tab_ahr <- gene_table(ahr_genes, c("comp_1", "comp_2"))
+rn_table(tab_ahr, "coverage_ahr_genes_deseq2", paste0(
+  "<b>AhR receptor, target and context genes: fragments in the drawn locus and DESeq2 result.</b> Locus fragments: ",
+  "mean per group of the fragments overlapping the drawn locus (exons and introns, both strands), divided by the DESeq2 size factor. ",
+  "log2FC (shrunken) and padj from the main analysis (gene-level counts, exons only): comp_1 = ", comp_label("comp_1"),
+  ", comp_2 = ", comp_label("comp_2"), "; significant at padj &lt; 0.05, no fold-change cut-off. ",
+  "padj is empty where DESeq2 independent filtering removed the gene (low counts)."))
+```
+
+```{r ahr-sentences, results="asis"}
+sig <- function(cp) { col <- sprintf("padj %s", cp); g <- tab_ahr$gene[!is.na(tab_ahr[[col]]) & tab_ahr[[col]] < 0.05]
+  if (length(g)) paste(sprintf("*%s* (log2FC %+.2f, padj %s)", g, tab_ahr[[grep(sprintf("^log2FC %s ", cp), names(tab_ahr))]][match(g, tab_ahr$gene)],
+                               format(tab_ahr[[col]][match(g, tab_ahr$gene)], digits = 2)), collapse = ", ") else "none" }
+cat(sprintf("Significant at padj < 0.05 in neurons (comp_1): %s. In non-neuronal cells (comp_2): %s.\n\n", sig("comp_1"), sig("comp_2")))
+```
+
+### Exon view
+
+```{r ahr-exons, results="asis", fig.show="hide"}
+items <- xref(ahr_genes, "coverage_exons", "exons", function(p) sprintf("%s (%s)", p$symbol, role_of[[p$symbol]]),
+  function(p) sprintf(paste0("<b><i>%s</i> - read coverage of the exons per sample group</b> (%s). %s Groups: %s. ",
+    "Exonic regions plus 30 bp at full scale, introns compressed to a fixed gap (dotted lines). Coverage = fragments per base / ",
+    "DESeq2 size factor, both strands (unstranded library); shading = number of replicates reaching each level (darkest: all four). ",
+    "Exon numbers: %s.%s"), p$symbol, role_of[[p$symbol]], note_of[[p$symbol]], grp_txt, p$ref, dropped_txt(p)),
+  function(p) 6.5 + 0.25 * p$ntx)
+cat(rn_dropdown_figures("ahr_exons", unname(items), prompt = "Select gene (exon view):"))
+```
+
+### Per-library exon view
+
+The group tracks average away single libraries. The per-library view shows whether a change is carried by all
+four agonist-treated libraries of a cell type; each track has its own y axis, so it compares the *shape* of the
+coverage, not its level.
+
+```{r ahr-samples, results="asis", fig.show="hide"}
+items <- xref(ahr_genes, "coverage_per_library", "exons", function(p) p$symbol,
+  function(p) sprintf(paste0("<b><i>%s</i> - exon coverage in every library</b>, ordered by group (%s), in the sample colours ",
+    "of the main analysis. Each track has its own y axis (shape comparison independent of the level). Exon numbers: %s.%s"),
+    p$symbol, grp_txt, p$ref, dropped_txt(p)),
+  function(p) 14 + 0.25 * p$ntx, sample_view = TRUE)
+cat(rn_dropdown_figures("ahr_per_library", unname(items), prompt = "Select gene (per library):"))
+```
+
+## Marker genes of the sort
+
+The nuclei were sorted on the eGFP-KASH reporter expressed from an AAV9-CaMKII promoter in neurons. If the sort
+worked, the pan-neuronal gene *Elavl4* (HuD) is covered mostly in the Neuron tracks and the enteric glial gene
+*Sox10* mostly in the nonNeuron tracks; *Gapdh* is a housekeeping gene shown for comparison. Table
+`r rn_env$tab0 + 2` gives the DESeq2 result of the cell-type comparisons.
+
+```{r marker-table}
+tab_mk <- gene_table(marker_genes, c("comp_3", "comp_4"))
+rn_table(tab_mk, "coverage_marker_genes_deseq2", paste0(
+  "<b>Sort marker and housekeeping genes: fragments in the drawn locus and DESeq2 result.</b> Locus fragments as in the previous table. ",
+  "comp_3 = ", comp_label("comp_3"), " (controls), comp_4 = ", comp_label("comp_4"), " (agonist); positive log2FC = higher in neurons. ",
+  "Significant at padj &lt; 0.05, no fold-change cut-off."))
+```
+
+```{r marker-sentences, results="asis"}
+r <- function(g, a, b) tab_mk[tab_mk$gene == g, paste("locus fragments", a)] / max(1, tab_mk[tab_mk$gene == g, paste("locus fragments", b)])
+gp <- tab_mk[tab_mk$gene == "Gapdh", "padj comp_3"]; gl <- tab_mk[tab_mk$gene == "Gapdh", grep("^log2FC comp_3", names(tab_mk))]
+cat(sprintf(paste0("In the control groups, *Elavl4* locus fragments are %.0f-fold higher in Neuron than in nonNeuron libraries, ",
+                   "and *Sox10* fragments %.0f-fold higher in nonNeuron than in Neuron libraries. %s\n\n"),
+            r("Elavl4", "Neuron_Ctrl", "nonNeuron_Ctrl"), r("Sox10", "nonNeuron_Ctrl", "Neuron_Ctrl"),
+            if (!is.na(gp) && gp < 0.05) sprintf(paste0("*Gapdh* also differs between the fractions (comp_3 log2FC %+.2f, padj %s): ",
+              "between two very different cell populations a housekeeping gene need not be constant."), gl, format(gp, digits = 2))
+            else sprintf("*Gapdh* does not differ between the fractions (comp_3 log2FC %+.2f, padj %s).", gl, format(gp, digits = 2))))
+```
+
+```{r marker-exons, results="asis", fig.show="hide"}
+items <- xref(marker_genes, "coverage_marker_exons", "exons", function(p) sprintf("%s (%s)", p$symbol, role_of[[p$symbol]]),
+  function(p) sprintf(paste0("<b><i>%s</i> - read coverage of the exons per sample group</b> (%s). %s Groups: %s. ",
+    "Exon view, coverage and shading as in the figures above. Exon numbers: %s.%s"),
+    p$symbol, role_of[[p$symbol]], note_of[[p$symbol]], grp_txt, p$ref, dropped_txt(p)),
+  function(p) 6.5 + 0.25 * p$ntx)
+cat(rn_dropdown_figures("marker_exons", unname(items), prompt = "Select gene (exon view):"))
+```
+
+```{r marker-samples, results="asis", fig.show="hide"}
+items <- xref(marker_genes, "coverage_marker_per_library", "exons", function(p) p$symbol,
+  function(p) sprintf(paste0("<b><i>%s</i> - exon coverage in every library</b>, ordered by group (%s), sample colours, ",
+    "own y axis per track. Exon numbers: %s.%s"), p$symbol, grp_txt, p$ref, dropped_txt(p)),
+  function(p) 14 + 0.25 * p$ntx, sample_view = TRUE)
+cat(rn_dropdown_figures("marker_per_library", unname(items), prompt = "Select gene (per library):"))
+```
+
+## Reading these figures - caveats
+
+- The library is unstranded: where another gene overlaps a locus on either strand, its reads appear in the
+  tracks, and the locus fragment counts of the tables can exceed the exon-only gene counts of DESeq2 by far.
+  The DESeq2 columns are the inference; the tracks show where the reads are.
+- Nuclear RNA: a large share of the coverage is intronic (unspliced pre-mRNA). A rise of intronic coverage
+  together with exonic coverage after the agonist is what new transcription looks like.
+- The non-neuronal fraction is a mixture (glia, smooth muscle, immune cells, fibroblasts); a change there can
+  reflect cell composition as well as induction.
+- The public FASTQ files were downsampled to 25 million reads per library, which leaves weakly expressed
+  targets (e.g. *Cyp1a1* in control neurons) with few reads.

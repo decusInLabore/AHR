@@ -1,0 +1,251 @@
+---
+title: "AhR pathway activation and sort purity"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-pa, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "02_ahr_pathway_activation.qmd", html_out = HTML_DIR)
+## tables written by the Slurm job scripts_slurm/run_pathway_activation_RN19010.sh (R/pathway_activation.R,
+## R/count_transgene_reads.R); this chapter only reads them
+pw  <- cov_cfg$pathway
+rep_cfg <- cov_cfg$reporter
+ind <- read_work("pathway_induction.tsv")
+sc  <- read_work("pathway_score.tsv")
+pur <- read_work("sort_purity.tsv")
+gps <- read_work("pathway_genes_per_sample.tsv")
+sc$sample.group  <- factor(sc$sample.group,  levels = sample_groups)
+pur$sample.group <- factor(pur$sample.group, levels = sample_groups)
+score_genes <- strsplit(unique(sc$score_genes)[1], ",")[[1]]
+left_out <- setdiff(pw$targets, score_genes)
+grp_txt <- group_n_text()
+```
+
+Two questions have to be answered before the genome-wide results can be read: did the AhR agonist activate AHR
+signalling in every treated animal, and are the sorted neuronal nuclei neuronal? This chapter answers both,
+library by library, from genes chosen in advance - not from this dataset's own differential expression result -
+and from reads of the eGFP-KASH reporter used for the sort.
+
+## How activation is measured
+
+```{r pa-method, results="asis"}
+cat(sprintf(paste0(
+  "<p>Receptor: <b>%s</b>. Core targets (scored): <b>%s</b> - canonical, direct AHR targets driven by xenobiotic response ",
+  "elements whose induction requires AHR in vivo; Cyp1a1, Ahrr and Tiparp are themselves feedback regulators of the pathway ",
+  "(literature survey <code>design/RN19010.ahr_target_survey.md</code>). AhR-Nrf2 battery (reported, not scored): %s. ",
+  "Context gene (reported only, selected with this dataset, therefore circular): %s. A core target with a mean of fewer than %s ",
+  "normalised counts leaves the score%s.</p>\n",
+  "<p>Per library, the <b>pathway score</b> is the mean z-score of the scored targets (log2 normalised counts + 1, z over all %d libraries). ",
+  "<b>Score vs control</b> subtracts the mean score of the control libraries of the same cell type (%s), so 0 means 'like the controls'. ",
+  "Strata: %s; treated level '%s', control level '%s'.</p>\n"),
+  paste(pw$receptor, collapse = ", "), paste(score_genes, collapse = ", "), paste(pw$battery, collapse = ", "),
+  paste(pw$context_genes, collapse = ", "), pw$min_mean_count,
+  if (length(left_out)) sprintf(" (left out here: %s)", paste(left_out, collapse = ", ")) else "",
+  nrow(sc), pw$stratify_by, paste(unique(dfDesign[[pw$stratify_by]]), collapse = " / "), pw$treated_level, pw$control_level))
+```
+
+## Target induction per cell type
+
+```{r pa-induction-fig, results="asis"}
+d <- gps[gps$role %in% c("receptor", "core_target", "battery", "context"), ]
+d$gene <- factor(d$gene, levels = unique(c(pw$receptor, pw$targets, pw$battery, pw$context_genes)))
+d$sample.group <- factor(d$sample.group, levels = sample_groups)
+p <- ggplot(d, aes(sample.group, log2_norm, fill = sample.group)) +
+  geom_boxplot(outlier.shape = NA, alpha = .6) +
+  geom_jitter(aes(colour = sample), width = .15, height = 0, size = 1.5, show.legend = FALSE) +
+  facet_wrap(~ gene, scales = "free_y", nrow = 2) +
+  scale_fill_manual(values = group_cols, name = NULL) + scale_colour_manual(values = sample_cols) +
+  labs(title = "AhR receptor and target genes per library", subtitle = grp_txt,
+       x = NULL, y = "log2 (normalised counts + 1)") +
+  theme_crick() + theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(), legend.position = "bottom")
+rn_save_plot(p, "pathway_targets_per_library", width = 12, height = 6.5)
+ci <- ind[ind$gene %in% score_genes, ]
+txt <- function(st) { x <- ci[ci$stratum == st, ]; paste(sprintf("%s %+.2f (padj %s)", x$gene, x$log2FC,
+  ifelse(is.na(x$padj_deseq2), "n.a.", format(signif(x$padj_deseq2, 2)))), collapse = ", ") }
+cat(rn_figure("pathway_targets_per_library", sprintf(paste0(
+  "<b>Expression of Ahr and the AhR target genes in every library</b> (log2 normalised counts + 1; %s); box = group, dot = library ",
+  "in its sample colour. Mean log2 difference agonist minus control of the scored targets, with the DESeq2 adjusted p-value of the ",
+  "matching comparison: neurons (comp_1) %s; non-neuronal cells (comp_2) %s."),
+  grp_txt, txt("Neuron"), txt("nonNeuron"))))
+```
+
+```{r pa-induction-table}
+show <- ind
+show$role <- ifelse(show$gene %in% score_genes, "core (scored)", ifelse(show$gene %in% pw$targets, "core (not expressed, not scored)",
+             ifelse(show$gene %in% pw$battery, "AhR-Nrf2 battery", ifelse(show$gene %in% pw$receptor, "receptor", "context"))))
+show <- show[, c("gene", "role", "stratum", "n_treated", "n_control", "mean_log2_treated", "mean_log2_control",
+                 "log2FC", "welch_p", "log2FC_deseq2", "padj_deseq2")]
+names(show) <- c("gene", "role", "cell type", "n agonist", "n control", "mean log2 agonist", "mean log2 control",
+                 "log2FC (means)", "Welch p (descriptive)", "log2FC (DESeq2, shrunken)", "padj (DESeq2)")
+rn_table(show, "pathway_target_induction", paste0(
+  "<b>Induction of the AhR receptor and target genes per cell type.</b> Means of log2 (normalised counts + 1) per group and their difference; ",
+  "the Welch p-value is descriptive (n = 4 per group). The inference is the DESeq2 adjusted p-value of comp_1 (neurons) and comp_2 ",
+  "(non-neuronal cells); padj &lt; 0.05 is significant, no fold-change cut-off; empty = removed by DESeq2 independent filtering."))
+```
+
+## Pathway score per library
+
+```{r pa-score, results="asis"}
+p <- ggplot(sc, aes(sample.group, score_vs_control, fill = sample.group)) +
+  geom_hline(yintercept = 0, colour = "#666666") +
+  geom_boxplot(outlier.shape = NA, alpha = .6) +
+  geom_jitter(aes(colour = sample), width = .15, height = 0, size = 2.2, show.legend = FALSE) +
+  scale_fill_manual(values = group_cols, guide = "none") + scale_colour_manual(values = sample_cols) +
+  labs(title = "AhR pathway score relative to the controls of the same cell type",
+       subtitle = sprintf("mean z-score of %s", paste(score_genes, collapse = ", ")),
+       x = NULL, y = "pathway score - control mean") + theme_crick()
+rn_save_plot(p, "pathway_score_per_library", width = 7.5, height = 5)
+ag  <- sc[sc$treatment == pw$treated_level, ]
+ctl <- sc[sc$treatment == pw$control_level, ]
+thr <- sapply(split(ctl$score_vs_control, ctl$stratum), max)
+resp <- ag$score_vs_control > thr[ag$stratum]
+cat(rn_figure("pathway_score_per_library", sprintf(paste0(
+  "<b>AhR pathway score of every library</b> minus the mean of the control libraries of the same cell type (%s). Group means: %s. ",
+  "%d of %d agonist-treated libraries score above the highest control of their cell type%s."),
+  grp_txt, paste(sprintf("%s %+.2f", levels(sc$sample.group), tapply(sc$score_vs_control, sc$sample.group, mean)), collapse = ", "),
+  sum(resp), nrow(ag), if (any(!resp)) sprintf("; not above: %s", paste(ag$sample[!resp], collapse = ", ")) else "")))
+```
+
+```{r pa-score-text, results="asis"}
+for (st in unique(sc$stratum)) {
+  a <- ag[ag$stratum == st, ]; r <- resp[ag$stratum == st]; c0 <- ctl[ctl$stratum == st, ]
+  cat(sprintf("- **%s**: %d of %d agonist-treated libraries score above the highest %s control (%s, %+.2f)%s.\n",
+              st, sum(r), length(r), st, c0$sample[which.max(c0$score_vs_control)], max(c0$score_vs_control),
+              if (any(!r)) sprintf("; %s (%+.2f) does not", paste(a$sample[!r], collapse = ", "), a$score_vs_control[!r][1]) else ""))
+}
+```
+
+```{r pa-score-table}
+rn_table(sc, "pathway_score_table", paste0(
+  "<b>AhR pathway score per library</b>: score = mean z-score of the scored targets (column score_genes), score_vs_control = score ",
+  "minus the mean score of the controls of the same cell type."))
+```
+
+## Receptor expression
+
+```{r pa-receptor, results="asis"}
+r <- gps[gps$gene %in% pw$receptor, ]
+m <- tapply(r$norm_count, factor(r$sample.group, levels = sample_groups), mean)
+ia <- ind[ind$gene %in% pw$receptor, ]
+cat(sprintf(paste0("<p>%s is expressed in both fractions: mean normalised counts %s. Agonist vs control: %s. ",
+                   "An agonist can only act where the receptor is present, and agonists can lower the receptor through feedback, ",
+                   "so the receptor is reported, never used as an activation readout.</p>\n"),
+            paste(pw$receptor, collapse = ", "), paste(sprintf("%s %.0f", names(m), m), collapse = ", "),
+            paste(sprintf("%s log2FC %+.2f (padj %s)", ia$stratum, ia$log2FC_deseq2, format(signif(ia$padj_deseq2, 2))), collapse = "; ")))
+```
+
+## Sort purity
+
+The sort separated eGFP-KASH<sup>+</sup> nuclei (AAV9-CaMKII-eGFP-KASH, expected in neurons) from
+eGFP-KASH<sup>-</sup> nuclei. Two independent readouts check it per library: marker gene sets of the expected
+and the contaminating cell types, and reads of the reporter itself, which is absent from the mouse genome and
+therefore found among the reads that did not align.
+
+```{r pa-markers, results="asis"}
+mk <- grep("^marker_", names(pur), value = TRUE)
+long <- do.call(rbind, lapply(mk, function(k) data.frame(set = sub("^marker_", "", k), sample = pur$sample,
+                                                       group = pur$sample.group, value = pur[[k]])))
+long$set <- factor(long$set, levels = sub("^marker_", "", mk))
+p <- ggplot(long, aes(group, value, fill = group)) +
+  geom_boxplot(outlier.shape = NA, alpha = .6) +
+  geom_jitter(aes(colour = sample), width = .15, height = 0, size = 1.6, show.legend = FALSE) +
+  facet_wrap(~ set, nrow = 1) +
+  scale_fill_manual(values = group_cols, guide = "none") + scale_colour_manual(values = sample_cols) +
+  labs(title = "Marker gene sets per library", subtitle = "mean log2 (normalised counts + 1) of each marker set",
+       x = NULL, y = "marker score") +
+  theme_crick() + theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = .5))
+rn_save_plot(p, "sort_purity_marker_scores", width = 11, height = 4.8)
+mm <- function(k) { v <- tapply(pur[[k]], pur$stratum, mean); sprintf("%s: Neuron %.2f, nonNeuron %.2f", sub("^marker_", "", k), v[["Neuron"]], v[["nonNeuron"]]) }
+sets <- vapply(names(pw$markers), function(s) sprintf("%s (%s)", s, paste(pw$markers[[s]], collapse = ", ")), "")
+cat(rn_figure("sort_purity_marker_scores", sprintf(paste0(
+  "<b>Marker gene scores per library</b> (mean log2 normalised counts + 1 of each set; %s). Sets: %s. Mean per fraction - %s."),
+  grp_txt, paste(sets, collapse = "; "), paste(vapply(mk, mm, ""), collapse = "; "))))
+```
+
+```{r pa-reporter, results="asis"}
+p2 <- ggplot(pur, aes(sample.group, reporter_reads_normalised, fill = sample.group)) +
+  geom_boxplot(outlier.shape = NA, alpha = .6) +
+  geom_jitter(aes(colour = sample), width = .15, height = 0, size = 2, show.legend = FALSE) +
+  scale_fill_manual(values = group_cols, guide = "none") + scale_colour_manual(values = sample_cols) +
+  scale_y_continuous(trans = "log1p", breaks = c(0, 10, 100, 1000, 5000)) +
+  labs(title = "eGFP-KASH reporter reads per library",
+       subtitle = sprintf("reads with an exact %d-mer of the eGFP coding sequence among the unmapped reads", rep_cfg$k),
+       x = NULL, y = "reporter reads / size factor (log1p scale)") + theme_crick()
+rn_save_plot(p2, "sort_purity_reporter_reads", width = 7.5, height = 5)
+rr <- tapply(pur$reporter_reads, pur$stratum, function(x) sprintf("median %s (range %s-%s)", median(x), min(x), max(x)))
+cat(rn_figure("sort_purity_reporter_reads", sprintf(paste0(
+  "<b>Reads of the eGFP part of the AAV9-CaMKII-eGFP-KASH reporter in every library</b>, counted among the unmapped reads ",
+  "(exact %d-mer match on either strand to the eGFP CDS, GenBank U55762) and divided by the DESeq2 size factor; y axis on a log(1 + x) scale. ",
+  "Raw reads: neuronal (eGFP-KASH+) libraries %s; non-neuronal (eGFP-KASH-) libraries %s. ",
+  "The count is relative: reporter reads soft-clipped onto the genome are not counted."),
+  rep_cfg$k, rr[["Neuron"]], rr[["nonNeuron"]])))
+```
+
+```{r pa-flags, results="asis"}
+## flag: negative-fraction libraries whose reporter reads exceed 5x the median of their fraction, and
+## libraries whose neuronal marker score is the highest of the negative fraction
+neg <- pur[pur$stratum != rep_cfg$positive_stratum, ]
+med <- median(neg$reporter_reads)
+flag <- neg[neg$reporter_reads > 5 * max(1, med), ]
+pos <- pur[pur$stratum == rep_cfg$positive_stratum, ]
+if (nrow(flag)) {
+  for (i in seq_len(nrow(flag))) {
+    f <- flag[i, ]; others <- neg[neg$sample != f$sample, ]
+    cat(sprintf(paste0(
+      "<div class=\"report-note\"><p><b>Flag - %s:</b> %d eGFP-KASH reporter reads, %.0f times the median of the non-neuronal libraries ",
+      "(%s; the other %d range %d-%d) and %.0f%% of the lowest neuronal library (%s, %d reads). Its neuronal marker score (%.2f) is ",
+      "%s of the non-neuronal libraries (others %.2f-%.2f; neuronal libraries %.2f-%.2f). This points to a small admixture of ",
+      "eGFP-KASH<sup>+</sup> neuronal nuclei in this eGFP-KASH<sup>-</sup> sample (sort contamination, or index hopping on the ",
+      "sequencing lane). The library is kept in every analysis; its AhR pathway score vs control is %+.2f.</p></div>\n"),
+      f$sample, f$reporter_reads, f$reporter_reads / max(1, med), format(med), nrow(others), min(others$reporter_reads), max(others$reporter_reads),
+      100 * f$reporter_reads / min(pos$reporter_reads), pos$sample[which.min(pos$reporter_reads)], min(pos$reporter_reads),
+      f$marker_neuronal, if (f$marker_neuronal >= max(neg$marker_neuronal)) "the highest" else "within the range",
+      min(others$marker_neuronal), max(others$marker_neuronal), min(pos$marker_neuronal), max(pos$marker_neuronal),
+      sc$score_vs_control[sc$sample == f$sample]))
+  }
+} else cat("<p>No non-neuronal library carries reporter reads above five times the median of its fraction.</p>\n")
+```
+
+```{r pa-purity-table}
+rn_table(pur, "sort_purity_per_library", paste0(
+  "<b>Sort purity per library</b>: marker scores (mean log2 normalised counts + 1 of each marker set), eGFP-KASH reporter reads among the ",
+  "unmapped reads, the number of unmapped reads, reporter reads per million unmapped reads and reporter reads divided by the DESeq2 size factor."))
+```
+
+## Coverage of the receptor and the top targets
+
+The read-coverage tracks of *Ahr* and of every target gene - group tracks with agonist next to control in each
+cell type, and per-library tracks - are in the chapter
+[Coverage of Ahr, its targets and sort markers](01_gene_coverage.htm); they are not repeated here.
+
+## Interpretation and caveats
+
+```{r pa-interpretation, results="asis"}
+top <- function(st) { x <- ci[ci$stratum == st & !is.na(ci$padj_deseq2), ]; x <- x[order(x$padj_deseq2), ][1, ]
+  sprintf("%s (log2FC %+.2f, padj %s)", x$gene, x$log2FC_deseq2, format(signif(x$padj_deseq2, 2))) }
+cat(sprintf(paste0(
+  "<p>In neurons the strongest-supported target is %s, and %d of %d agonist-treated libraries exceed every neuronal control in the ",
+  "pathway score. In the non-neuronal fraction the strongest-supported target is %s, and %d of %d agonist-treated libraries exceed ",
+  "every non-neuronal control. %s%s.</p>\n"),
+  top("Neuron"), sum(resp[ag$stratum == "Neuron"]), sum(ag$stratum == "Neuron"),
+  top("nonNeuron"), sum(resp[ag$stratum == "nonNeuron"]), sum(ag$stratum == "nonNeuron"),
+  sprintf("The neuronal marker score %s the two fractions (neuronal libraries %.2f-%.2f, non-neuronal %.2f-%.2f), and so do the reporter reads %s(neuronal %d-%d, non-neuronal %d-%d)",
+          if (min(pos$marker_neuronal) > max(neg$marker_neuronal)) "separates" else "does not fully separate",
+          min(pos$marker_neuronal), max(pos$marker_neuronal), min(neg$marker_neuronal), max(neg$marker_neuronal),
+          if (min(pos$reporter_reads) > max(neg$reporter_reads)) "" else "only partly ",
+          min(pos$reporter_reads), max(pos$reporter_reads), min(neg$reporter_reads), max(neg$reporter_reads)),
+  if (nrow(flag)) sprintf("; %s carries a small neuronal admixture (see the flag above)", paste(flag$sample, collapse = ", ")) else ""))
+```
+
+- The target panel measures the transcriptional response; it says nothing about the ligand dose reaching a cell
+  or about protein. The Welch p-values are descriptive (n = 4 per group); the inference is the DESeq2 result.
+- The non-neuronal fraction is a mixture (glia, smooth muscle, immune cells, fibroblasts); a change there can
+  reflect composition as well as induction.
+- The libraries are nuclear RNA, rich in unspliced reads; gene-level (exon) and locus-level numbers can differ.
+- Reporter k-mer counts use unmapped reads only and are a relative measure. A fusion construct such as eGFP-KASH
+  may lack the eGFP stop codon, so the last k-mers of the CDS may never match - harmless for the count.
+- The public FASTQ files were downsampled to 25 million reads per library, which lowers the counts of weakly
+  expressed targets such as *Cyp1a1* in untreated neurons.

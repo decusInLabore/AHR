@@ -1,0 +1,17 @@
+sampleID	sample.id	original.sample.name	sample.group	f_CellType	f_Treatment	LRT_CellType	LRT_Treatment	comp_1	comp_2	comp_3	comp_4	GSM	SRX
+OBA267A13	Neuron_AhrAgo_1	AhR_agonist_neuron_1	Neuron_AhrAgo	Neuron	AhR agonist	Neuron	AhR agonist	1_Neuron_AhrAgo			1_Neuron_AhrAgo	GSM4158997	SRX7131221
+OBA267A14	Neuron_AhrAgo_2	AhR_agonist_neuron_2	Neuron_AhrAgo	Neuron	AhR agonist	Neuron	AhR agonist	1_Neuron_AhrAgo			1_Neuron_AhrAgo	GSM4158998	SRX7131222
+OBA267A15	Neuron_AhrAgo_3	AhR_agonist_neuron_3	Neuron_AhrAgo	Neuron	AhR agonist	Neuron	AhR agonist	1_Neuron_AhrAgo			1_Neuron_AhrAgo	GSM4158999	SRX7131223
+OBA267A16	Neuron_AhrAgo_4	AhR_agonist_neuron_4	Neuron_AhrAgo	Neuron	AhR agonist	Neuron	AhR agonist	1_Neuron_AhrAgo			1_Neuron_AhrAgo	GSM4159000	SRX7131224
+OBA267A5	Neuron_Ctrl_1	Control_neuron_1	Neuron_Ctrl	Neuron	Control	Neuron	Control	2_Neuron_Ctrl		1_Neuron_Ctrl		GSM4159001	SRX7131225
+OBA267A6	Neuron_Ctrl_2	Control_neuron_2	Neuron_Ctrl	Neuron	Control	Neuron	Control	2_Neuron_Ctrl		1_Neuron_Ctrl		GSM4159002	SRX7131226
+OBA267A7	Neuron_Ctrl_3	Control_neuron_3	Neuron_Ctrl	Neuron	Control	Neuron	Control	2_Neuron_Ctrl		1_Neuron_Ctrl		GSM4159003	SRX7131227
+OBA267A8	Neuron_Ctrl_4	Control_neuron_4	Neuron_Ctrl	Neuron	Control	Neuron	Control	2_Neuron_Ctrl		1_Neuron_Ctrl		GSM4159004	SRX7131228
+OBA267A9	nonNeuron_AhrAgo_1	AhR_agonist_non-neuron_1	nonNeuron_AhrAgo	nonNeuron	AhR agonist	nonNeuron	AhR agonist		1_nonNeuron_AhrAgo		2_nonNeuron_AhrAgo	GSM4159005	SRX7131229
+OBA267A10	nonNeuron_AhrAgo_2	AhR_agonist_non-neuron_2	nonNeuron_AhrAgo	nonNeuron	AhR agonist	nonNeuron	AhR agonist		1_nonNeuron_AhrAgo		2_nonNeuron_AhrAgo	GSM4159006	SRX7131230
+OBA267A11	nonNeuron_AhrAgo_3	AhR_agonist_non-neuron_3	nonNeuron_AhrAgo	nonNeuron	AhR agonist	nonNeuron	AhR agonist		1_nonNeuron_AhrAgo		2_nonNeuron_AhrAgo	GSM4159007	SRX7131231
+OBA267A12	nonNeuron_AhrAgo_4	AhR_agonist_non-neuron_4	nonNeuron_AhrAgo	nonNeuron	AhR agonist	nonNeuron	AhR agonist		1_nonNeuron_AhrAgo		2_nonNeuron_AhrAgo	GSM4159008	SRX7131232
+OBA267A1	nonNeuron_Ctrl_1	Control_non-neuron_1	nonNeuron_Ctrl	nonNeuron	Control	nonNeuron	Control		2_nonNeuron_Ctrl	2_nonNeuron_Ctrl		GSM4159009	SRX7131233
+OBA267A2	nonNeuron_Ctrl_2	Control_non-neuron_2	nonNeuron_Ctrl	nonNeuron	Control	nonNeuron	Control		2_nonNeuron_Ctrl	2_nonNeuron_Ctrl		GSM4159010	SRX7131234
+OBA267A3	nonNeuron_Ctrl_3	Control_non-neuron_3	nonNeuron_Ctrl	nonNeuron	Control	nonNeuron	Control		2_nonNeuron_Ctrl	2_nonNeuron_Ctrl		GSM4159011	SRX7131235
+OBA267A4	nonNeuron_Ctrl_4	Control_non-neuron_4	nonNeuron_Ctrl	nonNeuron	Control	nonNeuron	Control		2_nonNeuron_Ctrl	2_nonNeuron_Ctrl		GSM4159012	SRX7131236

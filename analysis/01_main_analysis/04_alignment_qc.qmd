@@ -1,0 +1,110 @@
+---
+title: "Sequencing and alignment QC"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-qc, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "04_alignment_qc.qmd", html_out = HTML_DIR)
+```
+
+
+## How the data were produced
+
+```{r qc-prov, results="asis"}
+nf <- input_data$nfcore_rnaseq; pd <- input_data$primary_data
+cat(sprintf("<p>The raw reads are the public FASTQ files of %s: %d single-end libraries (%s), downloaded from ENA and verified file by file (%s). Every library carries exactly %s reads because the submitter downsampled the data before submission. The reads were processed with <b>%s %s</b> (Nextflow %s, profile <code>%s</code>, %s containers) using the <code>%s</code> aligner. Reads were mapped to the %s %s genome and quantified against the %s annotation release %s. This report uses gene-level counts.</p>\n",
+  pd$source, as.integer(pd$n_fastq_files), pd$layout, pd$verification, format(as.numeric(pd$reads_per_library), big.mark = ","),
+  nf$pipeline, nf$pipeline_version,
+  nf$versions$nextflow, nf$profile, nf$container_engine, nf$aligner,
+  gsub("_", " ", nf$reference$species), nf$reference$genome_build,
+  nf$reference$annotation_source, nf$reference$annotation_release))
+cat(sprintf("<p>Library strandedness was <b>%s</b> (%s) and the raw read length %s (%s).</p>\n",
+  settings$library$strandedness, settings$library$strandedness_note,
+  settings$library$read_length, settings$library$read_length_note))
+```
+
+```{r qc-versions}
+v <- unlist(nf$versions)
+rn_table(data.frame(tool = names(v), version = as.character(v)), "RN19010.tool_versions",
+         "Versions of every tool that produced the counts this report analyses, read from the pipeline output rather than from notes.")
+```
+
+## The MultiQC report
+
+```{r qc-multiqc, results="asis"}
+src <- nf$multiqc_report
+dst <- file.path(HTML_DIR, "MultiQC.html")
+if (file.exists(src) && !file.exists(dst)) file.copy(src, dst)
+cat(sprintf('<p>The full quality-control report of the pipeline run, covering FastQC, trimming, alignment, duplication and strandedness for every library, is available <a href="MultiQC.html" target="_blank">here</a>.</p>\n'))
+```
+
+## Strandedness
+
+The libraries were built with the Ovation RNA-Seq System V2, an unstranded protocol. The pipeline's strand check
+(salmon on a read subsample, and RSeQC on the alignments) shows what that looks like in these data.
+
+```{r qc-strand, results="asis"}
+mq <- file.path(dirname(nf$multiqc_report), "multiqc_report_data", "multiqc_strand_check_summary_table.txt")
+sc <- read.delim(mq, stringsAsFactors = FALSE)
+sc$sample <- factor(sc$Sample, levels = sample_ids)
+long <- rbind(data.frame(sample = sc$sample, tool = "salmon", sense = sc$salmon_s, antisense = sc$salmon_a, undetermined = sc$salmon_u),
+              data.frame(sample = sc$sample, tool = "RSeQC",  sense = sc$rseqc_s,  antisense = sc$rseqc_a,  undetermined = sc$rseqc_u))
+long <- reshape(long, direction = "long", varying = c("sense", "antisense", "undetermined"), v.names = "pct",
+                timevar = "class", times = c("sense", "antisense", "undetermined"), idvar = c("sample", "tool"))
+long$class <- factor(long$class, levels = c("sense", "antisense", "undetermined"))
+p <- ggplot(long, aes(sample, pct, fill = class)) + geom_col() + facet_wrap(~ tool, ncol = 1) +
+  scale_fill_manual(values = c(sense = CRICK[["blue"]], antisense = CRICK[["purple"]], undetermined = NS_GREY), name = NULL) +
+  labs(title = "Strand of the reads relative to the annotated transcript",
+       subtitle = sprintf("%d libraries | pipeline strandedness setting: %s", nrow(sc), unique(sc$provided)[1]),
+       x = NULL, y = "% of reads") + theme_crick() +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = .5))
+rn_save_plot(p, "strandedness", width = 8, height = 6)
+n_undet <- sum(sc$salmon_inferred == "undetermined")
+cat(rn_figure("strandedness", sprintf(
+  "Share of reads on the sense and antisense strand of the annotated transcript for each library (salmon, top; RSeQC, bottom). Sense reads range from %.1f to %.1f%% (salmon), antisense from %.1f to %.1f%%. An unstranded library sits near 50/50; these libraries show a mild antisense bias, which the pipeline classes as 'undetermined' in %d of %d libraries. Quantification was run unstranded, as the protocol requires.",
+  min(sc$salmon_s), max(sc$salmon_s), min(sc$salmon_a), max(sc$salmon_a), n_undet, nrow(sc))))
+```
+
+Facility-side quality reports (`fastq_screen` species scan, run MultiQC) are not part of the public record, so
+the pipeline's own FastQC and MultiQC results above are the quality control of this re-analysis.
+
+## Library size and detected genes
+
+```{r qc-libsize, results="asis"}
+raw <- read.delim(file.path(DATA_DIR, "rsem.count.txt"), check.names = FALSE)
+cnt <- as.matrix(raw[, -(1:2)])
+libsize <- colSums(cnt) / 1e6
+detected <- colSums(cnt > 0)
+d <- data.frame(sample = factor(names(libsize), levels = sample_ids),
+                millions = as.numeric(libsize), detected = as.integer(detected),
+                group = dfDesign$sample.group[match(names(libsize), dfDesign$sample.id)])
+p1 <- ggplot(d, aes(sample, millions, fill = group)) + geom_col() +
+  scale_fill_manual(values = group_cols, name = NULL) +
+  labs(title = "Library size", subtitle = sprintf("%d libraries, four groups of 4", nrow(d)),
+       x = NULL, y = "assigned reads (millions)") +
+  theme_crick() +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = .5))
+rn_save_plot(p1, "library_size", width = 8, height = 4.5)
+cat(rn_figure("library_size", sprintf(
+  "Assigned reads per library, coloured by group (%s). Every library started from 25 million reads; %.1f to %.1f million were assigned to genes, a %.1f-fold spread; DESeq2 corrects for this with its size factors.",
+  group_n_text(), min(d$millions), max(d$millions), max(d$millions)/min(d$millions))))
+```
+
+```{r qc-detected, results="asis"}
+p2 <- ggplot(d, aes(sample, detected, fill = group)) + geom_col() +
+  scale_fill_manual(values = group_cols, name = NULL) +
+  labs(title = "Genes detected", subtitle = sprintf("of %s genes in the annotation", format(nrow(raw), big.mark = ",")),
+       x = NULL, y = "genes with at least one read") +
+  theme_crick() +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = .5))
+rn_save_plot(p2, "genes_detected", width = 8, height = 4.5)
+cat(rn_figure("genes_detected", sprintf(
+  "Number of genes with at least one assigned read per library, from %s to %s of %s genes in the annotation. A library far below the others would indicate a failed preparation; %s.",
+  format(min(d$detected), big.mark = ","), format(max(d$detected), big.mark = ","),
+  format(nrow(raw), big.mark = ","),
+  if (min(d$detected) < 0.7 * median(d$detected)) sprintf("%s falls below 70%% of the median", paste(as.character(d$sample[d$detected < 0.7 * median(d$detected)]), collapse = ", ")) else "no library falls below 70% of the median")))
+```

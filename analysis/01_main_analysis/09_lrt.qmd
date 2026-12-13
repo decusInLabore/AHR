@@ -1,0 +1,74 @@
+---
+title: "Likelihood-ratio tests"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-lrt, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "09_lrt.qmd", html_out = HTML_DIR)
+```
+
+
+A Wald test asks whether two groups differ. A likelihood-ratio test asks a broader question: does knowing
+the factor improve the model of this gene at all? Here the full model `~ condition` is compared against the
+intercept-only model `~ 1` for each factor separately.
+
+```{r lrt-summary}
+res <- lapply(lrt_rows$comparisonID, function(id)
+  read.delim(file.path(WORK_DIR, "dge", sprintf("RN19010.%s.lrt.tsv", id)), stringsAsFactors = FALSE))
+names(res) <- lrt_rows$comparisonID
+padj_cut <- as.numeric(settings$thresholds$padj)
+summ <- data.frame(model = names(res),
+                   asks = ifelse(names(res) == "LRT_CellType", "does the gene differ between the four groups along cell type",
+                                 "does the gene differ between the four groups along treatment"),
+                   `genes tested` = vapply(res, function(d) sum(!is.na(d$padj)), 0L),
+                   significant = vapply(res, function(d) sum(d$padj < padj_cut, na.rm = TRUE), 0L),
+                   check.names = FALSE, row.names = NULL)
+rn_table(summ, "RN19010.lrt_summary", sprintf(
+  "Likelihood-ratio test results at padj < %s: %s. Each test compares `~ condition` (the factor as grouping, all 16 libraries) with the intercept-only model.",
+  padj_cut, paste(sprintf("%s %d genes", summ$model, summ$significant), collapse = ", ")))
+```
+
+## Genes responding along each factor
+
+```{r lrt-heatmaps, results="asis"}
+vst <- read_work("vst.tsv")
+suppressPackageStartupMessages({library(ComplexHeatmap); library(circlize)})
+extra <- HeatmapAnnotation(
+  cell_type = dfDesign$f_CellType, treatment = dfDesign$f_Treatment,
+  col = list(cell_type = celltype_cols, treatment = treatment_cols),
+  annotation_name_gp = gpar(fontsize = 8), annotation_name_side = "left")
+items <- list(); empty <- character(0)
+for (id in names(res)) {
+  d <- res[[id]]; ns <- sum(d$padj < padj_cut, na.rm = TRUE)
+  if (ns < 3) { empty <- c(empty, sprintf("%s (%d significant gene%s)", id, ns, if (ns == 1) "" else "s")); next }
+  top <- d[!is.na(d$padj) & d$padj < padj_cut, ]; top <- top[order(top$padj), ][seq_len(min(40, ns)), ]
+  mat <- as.matrix(vst[match(top$gene_id, vst$gene_id), sample_ids]); rownames(mat) <- top$gene_name
+  mat <- mat[is.finite(rowSums(mat)) & apply(mat, 1, sd) > 0, , drop = FALSE]
+  hm_h <- heatmap_height(nrow(mat), 8)
+  ht <- heatmap_samples(mat, dfColors, bottom_annotation = extra,
+                        show_row_names = nrow(mat) <= HEATMAP_MAX_ROW_LABELS,
+                        row_fontsize = heatmap_row_fontsize(nrow(mat), hm_h - 2.6))
+  base <- sprintf("lrt_heatmap_%s", id)
+  rn_save_plot(function() draw(ht, heatmap_legend_side = "bottom", annotation_legend_side = "bottom"), base, width = 8, height = hm_h)
+  items[[length(items) + 1]] <- list(label = id, base = base, text = sprintf(
+    "The %d most significant of %d genes of %s (padj < %s), across all libraries (%s). Rows are centred and scaled; the annotation bars show cell type and treatment.",
+    nrow(mat), ns, id, padj_cut, group_n_text()))
+}
+if (length(items)) cat(rn_dropdown_figures("lrt_menu", items, prompt = "Select test:"))
+if (length(empty)) cat(sprintf("<p class=\"report-note\">No heatmap for %s: fewer than three genes reach significance. An empty result is a result.</p>\n", paste(empty, collapse = " and ")))
+```
+
+```{r lrt-table}
+items <- lapply(names(res), function(id) {
+  d <- res[[id]]; d2 <- d[!is.na(d$padj), c("gene_name", "baseMean", "stat", "pvalue", "padj")]
+  d2 <- d2[order(d2$padj), ]; names(d2) <- c("gene", "base mean", "LRT statistic", "p", "padj")
+  list(label = id, df = head(d2, 500), base = sprintf("RN19010.lrt_%s", id), text = sprintf(
+    "Genes ranked by the likelihood-ratio test %s; %d reach padj < %s (the Excel file holds the top 500).",
+    id, sum(d$padj < padj_cut, na.rm = TRUE), padj_cut))
+})
+rn_dropdown_tables("lrt_table_menu", items, prompt = "Select test:")
+```

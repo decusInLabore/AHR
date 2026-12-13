@@ -1,0 +1,162 @@
+---
+title: "Differential gene expression"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-dge, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "08_dge.qmd", html_out = HTML_DIR)
+```
+
+
+This chapter answers the question the experiment was designed for, gene by gene. Each comparison was fitted
+with DESeq2 on its own samples; fold changes are shrunken, p-values are Benjamini-Hochberg adjusted within
+the comparison.
+
+## How many genes change
+
+```{r dge-summary}
+s <- read_work("dge_summary.tsv")
+show <- data.frame(comparison = s$comparison,
+                   `n numerator` = s$n_numerator, `n reference` = s$n_reference,
+                   `genes tested` = s$genes_tested, significant = s$significant,
+                   up = s$up, down = s$down, check.names = FALSE)
+rn_table(show, "RN19010.dge_summary", sprintf(
+  "Significant genes per comparison at padj < %s (no fold-change cut-off). The AhR agonist changes %d genes in neuronal and %d in non-neuronal nuclei; the cell-type comparisons, which control the sort, change %d genes in control and %d in agonist-treated animals.",
+  settings$thresholds$padj, s$significant[1], s$significant[2], s$significant[3], s$significant[4]))
+```
+
+```{r dge-bar, results="asis"}
+b <- data.frame(comparison = factor(s$comparison, levels = rev(s$comparison)),
+                up = s$up, down = -s$down)
+long <- reshape2::melt(b, id.vars = "comparison")
+p <- ggplot(long, aes(comparison, value, fill = variable)) + geom_col() + coord_flip() +
+  scale_fill_manual(values = c(up = DE_UP, down = DE_DOWN), name = NULL,
+                    labels = c(up = "up in the first group", down = "up in the reference")) +
+  labs(title = "Significant genes per comparison",
+       subtitle = fig_subtitle(), x = NULL, y = "significant genes (down shown negative)") +
+  theme_crick()
+rn_save_plot(p, "dge_counts", width = 7.5, height = 4)
+cat(rn_figure("dge_counts", sprintf(
+  "Significant genes per comparison, split by direction, at padj < %s with no fold-change cut-off. %s",
+  settings$thresholds$padj, paste(sprintf("%s: %d up, %d down", s$comparison, s$up, s$down), collapse = "; "))))
+```
+
+## MA plots
+
+The MA plot comes first because it shows the whole experiment at once: every gene placed by its mean
+expression and its fold change, so the amount of change and where in the expression range it sits are
+visible before any threshold is applied.
+
+```{r dge-result-table, results="asis"}
+rt <- rn_result_table()
+cat(sprintf('<p><b>Download:</b> %s For every comparison it holds lg2BaseMean, logFC, stat, padj and lg10p, followed by the likelihood-ratio tests, the principal-component regression, the normalised counts of every sample and the gene annotation. No gene is left out.</p>\n',
+            rn_result_table_sentence(rt)))
+```
+
+```{r dge-ma, results="asis"}
+genes <- read_work("RN19010.gene.table.tsv")
+lfc_hi <- as.numeric(settings$thresholds$log2fc_for_highlighting)
+padj_cut <- as.numeric(settings$thresholds$padj)
+goi <- settings$exploratory$genes_of_interest
+items <- list()
+for (i in seq_len(nrow(dge_rows))) {
+  id <- dge_rows$comparisonID[i]; cmp <- dge_rows$comparison[i]; k <- contrast_index(id)
+  s <- comparison_n(id)
+  de <- read.delim(file.path(WORK_DIR, "dge", sprintf("RN19010.%s.dge.tsv", id)), stringsAsFactors = FALSE)
+  ## one call produces both plots of the pair, as the figure-style module requires
+  pm <- plot_volcano_ma(de, gene = "gene_name", lfc_cut = lfc_hi, p_cut = padj_cut,
+                        up_label = sprintf("Up in %s", sub("^1_", "", s$numerator)),
+                        down_label = sprintf("Up in %s", sub("^2_", "", s$reference)),
+                        n_labels = 12, title = cmp, subtitle = fig_subtitle(id))
+  assign(sprintf("volcano_plot_%s", id), pm$volcano, envir = .GlobalEnv)
+  base <- sprintf("ma_%s", id); rn_save_plot(pm$ma, base, width = 7, height = 5)
+  items[[length(items) + 1]] <- list(label = cmp, base = base, text = sprintf(
+    "MA plot of %s: log2 fold change against mean expression. Colour marks the genes significant at padj < %s, with no fold-change requirement; the solid line is no change. Shrinkage pulls the fold changes of weakly expressed genes towards zero, so the cloud narrows on the left. %s",
+    comparison_label(id), padj_cut,
+    paste0("An interactive version is",
+           sprintf(' <a href="%s" target="_blank">here</a>.', view_scatter(col_bmean(k, cmp), col_logFC(k, cmp))),
+           " ", rn_result_table_sentence(rt, sprintf("columns *_%s", cmp)))))
+}
+cat(rn_dropdown_figures("ma_menu", items, prompt = "Select comparison:"))
+```
+
+## Volcano plots
+
+The volcano plot of the same comparison adds the evidence axis: how strong the statistical support for each
+change is, against how large the change is.
+
+```{r dge-volcano-download, results="asis"}
+cat(sprintf('<p><b>Download:</b> %s</p>\n', rn_result_table_sentence(rt)))
+```
+
+```{r dge-volcano, results="asis"}
+items <- list()
+for (i in seq_len(nrow(dge_rows))) {
+  id <- dge_rows$comparisonID[i]; cmp <- dge_rows$comparison[i]; k <- contrast_index(id)
+  p <- get(sprintf("volcano_plot_%s", id))
+  base <- sprintf("volcano_%s", id); rn_save_plot(p, base, width = 7, height = 6)
+  d <- data.frame(lfc = genes[[col_logFC(k, cmp)]], padj = genes[[col_padj(k, cmp)]])
+  d <- d[is.finite(d$lfc) & !is.na(d$padj), ]
+  items[[length(items) + 1]] <- list(label = cmp, base = base, text = sprintf(
+    "Volcano plot of %s. Each point is a gene with an adjusted p-value below 1, coloured by that p-value alone (no fold-change cut-off); the dotted line marks padj = %s. %d genes are significant. %s",
+    comparison_label(id), padj_cut, sum(d$padj < padj_cut),
+    paste0("The interactive version allows any pair of columns to be plotted against each other",
+           sprintf(' <a href="%s" target="_blank">here</a>.', view_scatter(col_logFC(k, cmp), col_lg10p(k, cmp))),
+           " ", rn_result_table_sentence(rt, sprintf("columns *_%s", cmp)))))
+}
+cat(rn_dropdown_figures("volcano_menu", items, prompt = "Select comparison:"))
+```
+
+## The genes themselves
+
+```{r dge-tables}
+items <- lapply(seq_len(nrow(dge_rows)), function(i) {
+  id <- dge_rows$comparisonID[i]; cmp <- dge_rows$comparison[i]
+  d <- read.delim(file.path(WORK_DIR, "dge", sprintf("RN19010.%s.dge.tsv", id)), stringsAsFactors = FALSE)
+  d <- d[!is.na(d$padj), ]
+  d <- d[order(d$padj), c("gene_name", "baseMean", "log2FoldChange", "lfcSE", "stat", "pvalue", "padj")]
+  names(d) <- c("gene", "base mean", "log2FC", "lfcSE", "Wald statistic", "p", "padj")
+  list(label = cmp, df = head(d, 500), base = sprintf("RN19010.dge_%s", id), text = sprintf(
+    "Differential expression results for %s, ordered by adjusted p-value (the Excel file holds the top 500 genes; the full table is in the project workdir). %d genes reach padj < %s.",
+    comparison_label(id), sum(d$padj < padj_cut), padj_cut))
+})
+rn_dropdown_tables("dge_table_menu", items, prompt = "Select comparison:")
+```
+
+## The AhR target genes
+
+The genome-wide lists above are read next to the genes AHR is known to switch on. The panel shows the core
+targets from the literature survey (design/RN19010.ahr_target_survey.md) in every library; the
+*AhR pathway activation and sort purity* chapter scores them per sample.
+
+```{r dge-ahr, results="asis"}
+pw <- settings$pathway
+tg <- intersect(c(pw$core_targets, "Ahr"), genes$gene_name)
+nc <- genes[match(tg, genes$gene_name), paste0("norm_counts_", sample_ids), drop = FALSE]
+d <- do.call(rbind, lapply(seq_along(tg), function(j) data.frame(
+  gene = tg[j], sample = sample_ids, value = as.numeric(nc[j, ]),
+  group = factor(dfDesign$sample.group, levels = names(group_cols)))))
+d$gene <- factor(d$gene, levels = tg)
+p <- ggplot(d, aes(group, value + 1, fill = group)) +
+  geom_boxplot(outlier.shape = NA, alpha = .6) +
+  geom_jitter(aes(colour = sample), width = .15, size = 1.6, show.legend = FALSE) +
+  facet_wrap(~ gene, scales = "free_y", nrow = 1) + scale_y_log10() +
+  scale_fill_manual(values = group_cols, guide = "none") + scale_colour_manual(values = sample_cols) +
+  labs(title = "AhR receptor and core target genes", subtitle = group_n_text(),
+       x = NULL, y = "normalised counts + 1 (log scale)") +
+  theme_crick() + theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = .5))
+rn_save_plot(p, "ahr_target_expression", width = 11, height = 4.5)
+st <- function(id, g) { cmp <- dfModel$comparison[dfModel$comparisonID == id]; k <- contrast_index(id)
+  r <- genes$gene_name == g; sprintf("%s log2FC %+.2f, padj %s", g, genes[[col_logFC(k, cmp)]][r],
+                                     format(signif(genes[[col_padj(k, cmp)]][r], 2))) }
+cat(rn_figure("ahr_target_expression", paste0(sprintf(
+  "Normalised counts of Ahr and the core AhR targets in every library (%s). Neurons, agonist versus control (comp_1): %s. Non-neuronal cells (comp_2): %s.%s",
+  group_n_text(), paste(vapply(tg, function(g) st("comp_1", g), ""), collapse = "; "),
+  paste(vapply(tg, function(g) st("comp_2", g), ""), collapse = "; "),
+  if (length(setdiff(pw$core_targets, tg))) sprintf(" Not passing the expression filter: %s.", paste(setdiff(pw$core_targets, tg), collapse = ", ")) else ""),
+  link_sentence(view_gene("Cyp1a1"), "The expression of Cyp1a1 across every comparison"))))
+```

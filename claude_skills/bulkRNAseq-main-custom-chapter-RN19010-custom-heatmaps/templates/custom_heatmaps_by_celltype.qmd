@@ -1,0 +1,136 @@
+---
+title: "Heatmaps per cell type"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-hm2, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "07b_custom_heatmaps_by_celltype.qmd", html_out = HTML_DIR)
+suppressPackageStartupMessages({library(ComplexHeatmap); library(circlize)})
+
+vst  <- read_work("vst.tsv"); varg <- read_work("gene_variability.tsv")
+mat  <- as.matrix(vst[, sample_ids]); rownames(mat) <- vst$gene_name
+
+## RN19010 custom chapter (skill bulkRNAseq-main-custom-chapter-RN19010-custom-heatmaps):
+## every gene set of the heatmaps chapter is shown TWICE, as two completely separate heatmaps -
+## one computed on the neuronal libraries only, one on the non-neuronal libraries only. Separate
+## means separate: each heatmap is built from its own submatrix, so the row z-scores, the row
+## clustering and the colour scale of one cell type are not influenced by the other.
+ct_levels <- levels(factor(dfDesign$f_CellType))
+ct_levels <- c("Neuron", setdiff(ct_levels, "Neuron"))          # neuronal panel first
+ct_samples <- lapply(ct_levels, function(ct) dfDesign$sample.id[dfDesign$f_CellType == ct])
+names(ct_samples) <- ct_levels
+ct_label <- function(ct) if (ct == "Neuron") "neuronal (eGFP-KASH+)" else "non-neuronal (eGFP-)"
+
+## one heatmap of one gene set within ONE cell type
+draw_hm_ct <- function(rows, ct, base, title, width = 6, height = 8, show_rows = TRUE) {
+  ids <- ct_samples[[ct]]
+  m <- mat[rows, ids, drop = FALSE]
+  m <- m[is.finite(rowSums(m)) & apply(m, 1, sd) > 0, , drop = FALSE]
+  label_rows <- show_rows && nrow(m) <= HEATMAP_MAX_ROW_LABELS
+  if (label_rows) height <- heatmap_height(nrow(m), height)
+  ht <- heatmap_samples(m, dfColors, column_title = title, show_row_names = label_rows,
+                        row_fontsize = heatmap_row_fontsize(nrow(m), height - 2.6))
+  rn_save_plot(function() draw(ht, heatmap_legend_side = "bottom", annotation_legend_side = "bottom"),
+               base, width = width, height = height)
+  nrow(m)
+}
+
+## the pair of figures for one gene set, offered as one drop-down with the two cell types
+hm_pair <- function(rows, base_stem, set_title, legend_fun, menu_id, width = 6, height = 8, show_rows = TRUE) {
+  items <- list()
+  for (ct in ct_levels) {
+    base <- sprintf("%s_%s", base_stem, tolower(ct))
+    n <- draw_hm_ct(rows, ct, base, sprintf("%s - %s", set_title, ct_label(ct)),
+                    width = width, height = height, show_rows = show_rows)
+    items[[length(items) + 1]] <- list(label = sprintf("%s libraries", ct_label(ct)), base = base,
+                                       text = legend_fun(ct, n))
+  }
+  cat(rn_dropdown_figures(menu_id, items, prompt = "Select cell type:"))
+}
+## the sentence that every legend of this chapter ends with
+sep_note <- function(ct) sprintf(
+  "Only the %d %s libraries enter this heatmap: the row z-scores, the row clustering and the colour scale are computed within this cell type alone, so the pattern is not set by the difference between neuronal and non-neuronal nuclei. The matching heatmap of the other cell type is a separate figure in the same drop-down, and the heatmaps chapter shows the same gene set across all %d libraries.",
+  length(ct_samples[[ct]]), ct_label(ct), length(sample_ids))
+```
+
+The heatmaps chapter shows every gene set across all `r length(sample_ids)` libraries at once. In this
+dataset the two cell types differ so strongly from each other that this difference dominates the colour of
+every such heatmap, and the effect of the agonist *within* a cell type is hard to see next to it.
+
+This chapter therefore repeats each gene set of that chapter as **two completely separate heatmaps**: one
+computed on the `r length(ct_samples[[1]])` neuronal libraries only, one on the
+`r length(ct_samples[[2]])` non-neuronal libraries only. Nothing is shared between the two: each is scaled,
+clustered and coloured within its own cell type, so each shows the agonist effect inside that cell type.
+
+::: {.callout-note}
+## What "non-neuronal" means here
+
+The second panel of each pair is the eGFP-negative fraction of the colonic muscularis externa. It contains
+enteric glia together with smooth muscle, fibroblasts and macrophages, so it is labelled non-neuronal rather
+than glial; the marker figures of the coverage book show the composition.
+:::
+
+## The most variable genes
+
+```{r hm2-variable, results="asis"}
+top  <- varg$gene_id[varg$aboveCutOff %in% c(TRUE, "TRUE")]
+rows <- match(top, vst$gene_id); rows <- rows[!is.na(rows)]
+hm_pair(rows, "hm_ct_most_variable", sprintf("%s most variable genes", format(length(rows), big.mark = ",")),
+        function(ct, n) sprintf(
+          "The %s genes called most variable across the whole experiment, shown within the %s libraries only, each row centred and scaled inside this cell type. %s",
+          format(n, big.mark = ","), ct_label(ct), sep_note(ct)),
+        "hm_ct_variable_menu", width = 6, height = 9, show_rows = FALSE)
+```
+
+## Genes significant in a comparison
+
+```{r hm2-contrasts, results="asis"}
+genes_tab <- read_work("RN19010.gene.table.tsv")
+for (i in seq_len(nrow(dge_rows))) {
+  id <- dge_rows$comparisonID[i]; cmp <- dge_rows$comparison[i]; k <- contrast_index(id)
+  padj <- genes_tab[[col_padj(k, cmp)]]
+  sel  <- which(!is.na(padj) & padj < as.numeric(settings$thresholds$padj))
+  if (length(sel) < 3) next
+  rows <- match(genes_tab$gene_id[sel], vst$gene_id); rows <- rows[!is.na(rows)]
+  cat(sprintf("<h3>%s</h3>\n", cmp))
+  hm_pair(rows, sprintf("hm_ct_%s", id), sprintf("%s (%d genes)", cmp, length(rows)),
+          local({ id_ <- id; function(ct, n) sprintf(
+            "The %d genes significant at padj < %s in %s, shown within the %s libraries only. %s%s",
+            n, settings$thresholds$padj, comparison_label(id_), ct_label(ct),
+            if (n <= HEATMAP_MAX_ROW_LABELS)
+              "Gene names are printed; the type is sized to the row height, so download the pdf and magnify it to read them. "
+            else sprintf("The gene list exceeds %d rows, so names are not printed. ", HEATMAP_MAX_ROW_LABELS),
+            sep_note(ct)) }),
+          sprintf("hm_ct_%s_menu", id), width = 6, height = 7)
+}
+```
+
+```{r hm2-note, results="asis"}
+shown   <- vapply(seq_len(nrow(dge_rows)), function(i) {
+  k <- contrast_index(dge_rows$comparisonID[i]); p <- genes_tab[[col_padj(k, dge_rows$comparison[i])]]
+  sum(!is.na(p) & p < as.numeric(settings$thresholds$padj)) >= 3 }, TRUE)
+skipped <- dge_rows$comparison[!shown]
+if (length(skipped)) cat(sprintf(
+  "<p class=\"report-note\">No pair of heatmaps is shown for %s: fewer than three genes reach significance.</p>\n",
+  paste(skipped, collapse = " and ")))
+cat(sprintf("<p class=\"report-note\">The cell-type comparisons are included for completeness. A gene list that was selected <i>because</i> it separates the two cell types is expected to look flat inside one of them: that is a property of the selection, not a result.</p>\n"))
+```
+
+## AhR target genes
+
+```{r hm2-ahr, results="asis"}
+pw <- settings$pathway
+ahr_genes <- c(pw$core_targets, pw$battery, pw$context_genes, "Ahr")
+rows <- which(vst$gene_name %in% ahr_genes)
+rows <- rows[order(match(vst$gene_name[rows], ahr_genes))]
+hm_pair(rows, "hm_ct_ahr_targets", "AhR receptor and target genes",
+        function(ct, n) sprintf(
+          "The AhR receptor and its target genes (core targets %s; AhR-Nrf2 battery %s; neuronal context gene %s), shown within the %s libraries only; %d of %d genes passed the expression filter. The gene list comes from the literature survey (design/RN19010.ahr_target_survey.md), not from this dataset. %s",
+          paste(pw$core_targets, collapse = ", "), paste(pw$battery, collapse = ", "),
+          paste(pw$context_genes, collapse = ", "), ct_label(ct), n, length(ahr_genes), sep_note(ct)),
+        "hm_ct_ahr_menu", width = 6, height = 5)
+```

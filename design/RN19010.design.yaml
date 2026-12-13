@@ -1,0 +1,88 @@
+# RN19010.design.yaml - bulk RNA-seq analysis design (skill RN19010-project-conventions)
+# Generated from design.table.txt by design_txt_to_yaml.py; maintained by hand afterwards.
+# Fill in what is known; ask the analyst for anything still marked "ASK".
+
+project:
+  project_id: RN19010
+  project_name: ASK
+  lab: ASK
+  scientist: ASK
+  analyst: ASK                       # Computational Biology author(s)
+  lims_id: RN19010
+  experiment_type: bulk_rna_seq
+  species: ASK                       # expected mus_musculus
+  genome_build: ASK
+  ensembl_release: ASK
+
+documentation:
+  title: ASK
+  subtitle: ASK
+  abstract: ASK
+
+data:
+  design_table: /nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/scripts/AHR/design/design.table.txt
+  fastq_dir: ASK                     # ASF delivery / nf-core input
+  pipeline_run: ASK                  # nf-core/rnaseq run directory + version
+  counts_raw: data/counts/RN19010.counts.raw.tsv
+  counts_norm: data/counts/RN19010.counts.tpm.tsv
+  samples_sheet: RN19010.samples.csv
+
+design:
+  n_samples: 16
+  sample_key: sample.id
+  sample_label: sample.name
+  factors:
+    - {column: f_CellType, name: CellType, levels: "Neuron (n=8), nonNeuron (n=8)"}
+    - {column: f_Treatment, name: Treatment, levels: "AhR agonist (n=8), Control (n=8)"}
+  lrt_models:
+    - {column: LRT_CellType, factor: CellType}
+    - {column: LRT_Treatment, factor: Treatment}
+  contrasts:                         # positive log2FC = higher in the 1_ (numerator) group
+    - column: comp_1
+      numerator: 1_Neuron_AhrAgo
+      reference: 2_Neuron_Ctrl
+      n_numerator: 4
+      n_reference: 4
+      numerator_groups: ["Neuron+AhR agonist (n=4)"]
+      reference_groups: ["Neuron+Control (n=4)"]
+      question: ASK
+    - column: comp_2
+      numerator: 1_nonNeuron_AhrAgo
+      reference: 2_nonNeuron_Ctrl
+      n_numerator: 4
+      n_reference: 4
+      numerator_groups: ["nonNeuron+AhR agonist (n=4)"]
+      reference_groups: ["nonNeuron+Control (n=4)"]
+      question: ASK
+    - column: comp_3
+      numerator: 1_Neuron_Ctrl
+      reference: 2_nonNeuron_Ctrl
+      n_numerator: 4
+      n_reference: 4
+      numerator_groups: ["Neuron+Control (n=4)"]
+      reference_groups: ["nonNeuron+Control (n=4)"]
+      question: ASK
+    - column: comp_4
+      numerator: 1_Neuron_AhrAgo
+      reference: 2_nonNeuron_AhrAgo
+      n_numerator: 4
+      n_reference: 4
+      numerator_groups: ["Neuron+AhR agonist (n=4)"]
+      reference_groups: ["nonNeuron+AhR agonist (n=4)"]
+      question: ASK
+
+analysis:
+  de_engine: ASK                     # proposed: DESeq2 (Wald per contrast, LRT per lrt_model)
+  model: ASK                         # e.g. ~ Genotype + Treatment
+  covariates: []
+  min_count: 10                      # gene kept if >= min_count in >= min_samples libraries
+  min_samples: 3
+  padj_cutoff: 0.05
+  lfc_highlight: 1                   # |log2FC| used for highlighting in figures only
+  shrink_lfc: true
+
+reporting:
+  colour_sheet: scripts/AHR/design/sample.name.and.group.colors.csv
+  dge_dir: workdir/<book>/dge
+  gene_table: workdir/<book>/RN19010.gene.table.tsv
+  biologic_project_id: ASK           # only if a bioLOGIC site / viewer is wanted

@@ -1,0 +1,88 @@
+{
+  "biologic": {
+    "website": {
+      "site_url": "https://biologic.crick.ac.uk",
+      "experiment_code": "RN19010",
+      "operational_project_id": 9,
+      "operational_project_name": "Gut neuronal cell transcriptomes",
+      "operational_project_code": "CRK0005",
+      "experiment_name": "AhR agonist response of colonic enteric neurons (GSE140292 re-analysis)",
+      "main_question": "Which genes does activation of the aryl hydrocarbon receptor induce in colonic myenteric neurons, and how does the neuronal response differ from the response of the non-neuronal cells of the same tissue?",
+      "short_description": "Re-analysis of the published bulk nuclear RNA-seq of GEO GSE140292 (Obata et al., Nature 2020): colonic myenteric neuronal (eGFP-KASH+) and non-neuronal (eGFP-) nuclei of mice treated with the AhR agonist 3-methylcholanthrene or corn oil, four libraries per group. Processed with nf-core/rnaseq 3.26.0 against Ensembl GRCm39 release 116 and analysed with DESeq2; genes are called at padj < 0.05 with no fold-change cut-off.",
+      "lab": "Pachnis Lab",
+      "lead_scientist": "Yuuki Obata",
+      "public_access": true,
+      "users": [
+        {
+          "email": "stefan.boeing@crick.ac.uk",
+          "name": "Stefan Boeing",
+          "permission": "WRITE",
+          "user_id": 31
+        },
+        {
+          "email": "yuuki.obata@crick.ac.uk",
+          "name": "Yuuki Obata",
+          "permission": "WRITE",
+          "user_id": 8
+        },
+        {
+          "email": "Vassilis.Pachnis@crick.ac.uk",
+          "name": "Vassilis Pachnis",
+          "permission": "READ",
+          "user_id": 40
+        },
+        {
+          "email": "pachnis_lab_internal",
+          "name": "Pachnis Lab internal",
+          "permission": "READ",
+          "user_id": 232
+        }
+      ],
+      "create_missing_users": false,
+      "web_folder": "/nemo/stp/babs/www/boeings/bioLOGIC_external/data/RN19010/html",
+      "web_url": "https://biologic.crick.ac.uk/mdata/RN19010/html/",
+      "tabs": [
+        "Main_Analysis.html",
+        "Coverage_Plots.html",
+        "MultiQC.html",
+        "GitHub_Repo.html"
+      ],
+      "modules": [
+        {
+          "tab": "Coverage_Plots.html",
+          "title": "Read coverage plots",
+          "intro_html": "The coverage module shows the sequencing reads themselves along the AhR receptor, its target genes and the marker genes of the sorted cell types, so a result of the main analysis can be checked against the raw signal. It also holds the AhR pathway activation score and the eGFP-KASH sort-purity assessment, which flags one control library (nonNeuron_Ctrl_4) with a raised reporter read count. Start at the coverage of Cyp1a1 and Ahrr, the two induced targets."
+        }
+      ],
+      "tables": {
+        "design": "RN19010_designTable",
+        "main": "RN19010_bulk_rna_seq_table",
+        "counts": "RN19010_count_table",
+        "pca": "RN19010_PCA",
+        "categories": "RN19010_cat_reference_db_table"
+      },
+      "count_table_source": "data/rsem.count.txt (RSEM expected counts, nf-core/rnaseq 3.26.0)",
+      "r_access_user": "RN19010_read_only",
+      "reference_category_db": "reference_categories_db_new",
+      "project_categories": "workdir/01_main_analysis/categories/RN19010.projectGmtFile.gmt",
+      "github_tab": {
+        "file": "GitHub_Repo.html",
+        "target": "reproducibility.git_repo_url"
+      },
+      "presentation": {
+        "title": "Result summary presentation",
+        "pptx": "RN19010.result.summary.pptx",
+        "pdf": "RN19010.result.summary.pdf",
+        "folder": "report_presentations",
+        "slides_folder": "slides",
+        "n_slides": 10,
+        "required": true,
+        "note": "Slideshow + pptx/pdf download in the Report text (STEP=report_presentation); analyst 2026-12-12."
+      },
+      "result_table_download": {
+        "required": true,
+        "note": "RN19010.result.table.xlsx offered for download in the Report text via STEP=report_result_table (analyst 2026-12-12)."
+      }
+    }
+  }
+}

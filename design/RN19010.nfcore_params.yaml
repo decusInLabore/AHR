@@ -1,0 +1,16 @@
+# nf-core/rnaseq parameters - project RN19010 (skill bulkRNAseq-main-run-nf-core-rnaseq)
+# Public GEO GSE140292 FASTQs (16 x single-end 76 bp, 25 M reads each, downsampled by the submitter).
+# Reference: Ensembl GRCm39 release 116 (analyst 2026-12-12: a recent reference, not the publication's GRCm38 r86/89).
+# No prebuilt index exists for release 116: the pipeline builds STAR + RSEM once and saves it (save_reference).
+
+input:                "/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/scripts/AHR/design/RN19010.nfcore_samplesheet.csv"
+outdir:               "rnaseq-results"
+
+fasta:                "/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/reference/ensembl_116/Mus_musculus.GRCm39.dna.primary_assembly.fa"
+gtf:                  "/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/data/reference/ensembl_116/Mus_musculus.GRCm39.116.gtf"
+
+aligner:              "star_rsem"
+save_reference:       true      # keep the release-116 STAR + RSEM index for re-runs (under rnaseq-results/genome/)
+save_align_intermeds: true      # BAM files for coverage plots and for counting eGFP-KASH reads among unmapped reads
+save_unaligned:       true      # unmapped reads as FASTQ as well (reporter counting does not depend on the BAM layout)
+skip_preseq:          false

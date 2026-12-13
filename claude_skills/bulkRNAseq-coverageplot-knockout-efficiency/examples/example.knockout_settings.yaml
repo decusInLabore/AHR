@@ -1,0 +1,18 @@
+# Generic example (skill bulkRNAseq-coverageplot-knockout-efficiency). Placeholders only: a floxed-exon
+# deletion of a gene "GeneX" whose recombined allele also expresses a reporter. Fill in from the allele paper.
+knockout:
+  gene: GeneX
+  allele: "GeneX flox (allele reference: <paper, doi>)"
+  mechanism: "Cre-mediated deletion of exons 3-5; the upstream exons splice to a reporter. Cre-negative mice are wild type and express no reporter."
+  reference_transcript: <ENSMUST id of the CCDS transcript>   # exon numbering used throughout
+  retained_exons: [1, 2]                        # exons present in both alleles
+  deleted_exons: [3, 4, 5]                      # exons removed by recombination
+  junction_retained: [1, 2]                     # exon1 -> exon2 splice junction
+  junction_deleted: [2, 3]                      # exon2 -> exon3 splice junction
+  control_label: Ctrl                           # sample.group prefix of the Cre-negative controls
+  stratify_by: f_Treatment                      # KO fraction relative to controls of the same condition
+transgene:
+  name: eGFP
+  fasta: reference/eGFP_U55762_CDS.fa           # pEGFP-N1 (GenBank U55762.1) CDS 679..1398, 720 bp
+  k: 25                                         # a read counts if it contains any 25-mer of the CDS (either strand)
+  reads: unmapped                               # the reference genome has no eGFP: eGFP reads are unmapped

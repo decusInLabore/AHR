@@ -1,0 +1,131 @@
+---
+title: "Sample characterisation"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-samp, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "05_sample_characterization.qmd", html_out = HTML_DIR)
+suppressPackageStartupMessages({library(ComplexHeatmap); library(circlize)})
+```
+
+
+Before any comparison is made, this chapter asks how similar the libraries are to one another, and whether
+the similarity follows the experimental groups.
+
+```{r samp-load, results="hide"}
+vst <- read_work("vst.tsv")
+mat <- as.matrix(vst[, sample_ids]); rownames(mat) <- vst$gene_id
+varg <- read_work("gene_variability.tsv")
+top  <- varg$gene_id[varg$aboveCutOff == "TRUE" | varg$aboveCutOff == TRUE]
+```
+
+## How the samples cluster
+
+```{r samp-dendro, results="asis"}
+d  <- dist(t(mat[top, ]))
+hc <- hclust(d, method = "ward.D2")
+## Drawn with ggdendro rather than base plot(hc), so the figure carries the same frame,
+## grid and title treatment as every other figure in the report.
+dd  <- ggdendro::dendro_data(as.dendrogram(hc))
+lab <- ggdendro::label(dd)
+lab$sample_group <- factor(dfDesign$sample.group[match(lab$label, dfDesign$sample.id)],
+                           levels = names(group_cols))
+p <- ggplot() +
+  geom_segment(data = ggdendro::segment(dd), aes(x = x, y = y, xend = xend, yend = yend),
+               colour = "#4D4D4D", linewidth = 0.4) +
+  geom_point(data = lab, aes(x = x, y = 0, colour = sample_group), size = 2.8) +
+  scale_x_continuous(breaks = lab$x, labels = lab$label,
+                     expand = ggplot2::expansion(add = 0.6)) +
+  scale_y_continuous(expand = ggplot2::expansion(mult = c(0.02, 0.08))) +
+  scale_colour_manual(values = group_cols, name = NULL) +
+  ## rotated, as in the reference report (ggdendrogram(rotate = TRUE)): the library names
+  ## run along the side and read horizontally, which keeps long names legible
+  coord_flip() +
+  labs(title = "Hierarchical clustering of the libraries",
+       subtitle = sprintf("%s most variable genes | Euclidean distance, Ward linkage | four groups of 4",
+                          format(length(top), big.mark = ",")),
+       x = NULL, y = "distance (ward.D2)") +
+  theme_crick() +
+  theme(axis.text.y = element_text(size = 8, hjust = 1),
+        panel.grid.major.x = element_blank())
+rn_save_plot(p, "cluster_dendrogram", width = 8, height = 6.5)
+k2 <- cutree(hc, 2)
+ct <- dfDesign$f_CellType[match(names(k2), dfDesign$sample.id)]
+split_ct <- all(rowSums(table(k2, ct) > 0) == 1)
+k4 <- cutree(hc, 4)
+pure4 <- sum(apply(table(k4, dfDesign$sample.group[match(names(k4), dfDesign$sample.id)]), 1, function(x) max(x) == sum(x)))
+cat(rn_figure("cluster_dendrogram", sprintf(
+  "Hierarchical clustering of the %d libraries on the %s most variable genes (Euclidean distance on variance-stabilised expression, Ward linkage). Coloured points mark the group of each library (%s). %s Cutting the tree into four branches gives %d branch%s that hold libraries of a single group only.",
+  length(sample_ids), format(length(top), big.mark = ","), group_n_text(),
+  if (split_ct) "The first split of the tree separates neuronal from non-neuronal libraries completely." else "The first split of the tree does not separate neuronal from non-neuronal libraries completely.",
+  pure4, if (pure4 == 1) "" else "es")))
+```
+
+## Distances between samples
+
+```{r samp-dist, results="asis"}
+dm <- as.matrix(d)
+ann <- HeatmapAnnotation(group = dfColors$sample_group, sample = dfColors$sampleName,
+                         col = list(group = group_cols,
+                                    sample = setNames(dfColors$sampleColor, dfColors$sampleName)),
+                         show_legend = c(group = TRUE, sample = FALSE), annotation_name_side = "left")
+rn_save_plot(function() {
+  draw(Heatmap(dm, name = "distance",
+               col = colorRamp2(c(min(dm), max(dm)), c(CRICK[["blue"]], "#FFFFFF")),
+               top_annotation = ann, border = TRUE, rect_gp = gpar(col = NA),
+               row_names_gp = gpar(fontsize = 8), column_names_gp = gpar(fontsize = 8),
+               heatmap_legend_param = list(direction = "horizontal")),
+       heatmap_legend_side = "bottom", annotation_legend_side = "bottom")
+}, "sample_distance_heatmap", width = 8, height = 7)
+same <- function(v) outer(v, v, "==")
+ctv <- dfDesign$f_CellType[match(rownames(dm), dfDesign$sample.id)]
+trv <- dfDesign$f_Treatment[match(rownames(dm), dfDesign$sample.id)]
+off <- upper.tri(dm)
+cat(rn_figure("sample_distance_heatmap", sprintf(
+  "Pairwise distances between libraries on the most variable genes. Dark means similar. Mean distance between libraries of the same cell type %.1f, of different cell types %.1f; within a cell type, mean distance between libraries of the same treatment %.1f and of different treatments %.1f.",
+  mean(dm[off & same(ctv)]), mean(dm[off & !same(ctv)]),
+  mean(dm[off & same(ctv) & same(trv)]), mean(dm[off & same(ctv) & !same(trv)]))))
+```
+
+## How variable is each gene
+
+```{r samp-covar, results="asis"}
+## As in the reference report: the genes are ranked by the quantity on the y axis and the
+## result is drawn as a line, so the figure is one descending curve rather than a cloud.
+vg <- varg[is.finite(varg$CoVar) & varg$CoVar > 0, ]
+vg <- vg[order(vg$CoVar, decreasing = TRUE), ]
+vg$covar_rank <- seq_len(nrow(vg))
+
+cut_rank <- length(top)                       # genes carried forward to PCA and heatmaps
+sel_ranks <- vg$covar_rank[vg$aboveCutOff %in% c(TRUE, "TRUE")]
+
+p <- ggplot(vg, aes(covar_rank, CoVar)) +
+  geom_line(colour = CRICK[["blue"]], linewidth = 0.5) +
+  geom_vline(xintercept = cut_rank, linetype = "dashed", colour = DE_UP) +
+  labs(title = "Variation seen across all genes",
+       subtitle = sprintf("%s expressed genes, ranked by coefficient of variation | red line: the %s-gene mark",
+                          format(nrow(vg), big.mark = ","), format(cut_rank, big.mark = ",")),
+       x = "genes, ordered by coefficient of variation",
+       y = "coefficient of variation") +
+  theme_crick()
+rn_save_plot(p, "coefficient_of_variation", width = 7.5, height = 4.5)
+
+cat(rn_figure("coefficient_of_variation", paste0(sprintf(
+  "Coefficient of variation of each of the %s expressed genes, with the genes lined up along the x axis in order of that same coefficient, highest first. The red line marks the %s-gene position. The %s genes carried forward to the principal component analysis and the heatmaps are selected on variance rather than on the coefficient of variation, so on this axis they are not simply the leftmost %s: they span ranks %s to %s, with a median rank of %s.",
+  format(nrow(vg), big.mark = ","), format(cut_rank, big.mark = ","),
+  format(cut_rank, big.mark = ","), format(cut_rank, big.mark = ","),
+  format(min(sel_ranks), big.mark = ","), format(max(sel_ranks), big.mark = ","),
+  format(round(median(sel_ranks)), big.mark = ",")),
+  link_sentence(view_scatter("CoVarOrder", "CoVar", headline = "2D+Scatterplot")))))
+```
+
+```{r samp-covar-table}
+tv <- varg[order(varg$CoVarOrder), c("gene_name", "avgCountsPerGenePerSample", "CoVar", "DEseq2RV")][1:50, ]
+names(tv) <- c("gene", "mean count per sample", "coefficient of variation", "variance (stabilised)")
+rn_table(tv, "RN19010.most_variable_genes",
+  "The fifty most variable genes of the experiment. These drive the clustering and the principal components; a list dominated by a single family usually points at a technical rather than a biological source of variation.")
+```

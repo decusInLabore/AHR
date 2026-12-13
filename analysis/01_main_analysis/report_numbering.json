@@ -1,0 +1,70 @@
+{
+  "Main_Analysis.qmd": {
+    "figures": 0,
+    "tables": 0
+  },
+  "01_analysis_guide.qmd": {
+    "figures": 0,
+    "tables": 0
+  },
+  "02_data_access.qmd": {
+    "figures": 0,
+    "tables": 0
+  },
+  "03_design_and_model.qmd": {
+    "figures": 0,
+    "tables": 3
+  },
+  "04_alignment_qc.qmd": {
+    "figures": 3,
+    "tables": 1
+  },
+  "05_sample_characterization.qmd": {
+    "figures": 3,
+    "tables": 1
+  },
+  "06_pca.qmd": {
+    "figures": 9,
+    "tables": 0
+  },
+  "07_heatmaps.qmd": {
+    "figures": 6,
+    "tables": 0
+  },
+  "07b_custom_heatmaps_by_celltype.qmd": {
+    "figures": 12,
+    "tables": 0
+  },
+  "08_dge.qmd": {
+    "figures": 10,
+    "tables": 5
+  },
+  "09_lrt.qmd": {
+    "figures": 1,
+    "tables": 3
+  },
+  "09b_ahr_pathway_activation.qmd": {
+    "figures": 4,
+    "tables": 2
+  },
+  "09c_literature_context.qmd": {
+    "figures": 0,
+    "tables": 2
+  },
+  "10_enrichment_hypergeometric.qmd": {
+    "figures": 2,
+    "tables": 7
+  },
+  "11_gsea.qmd": {
+    "figures": 20,
+    "tables": 6
+  },
+  "12_project_summary.qmd": {
+    "figures": 0,
+    "tables": 1
+  },
+  "13_methods.qmd": {
+    "figures": 0,
+    "tables": 0
+  }
+}

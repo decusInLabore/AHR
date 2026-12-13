@@ -1,0 +1,151 @@
+---
+title: "AhR pathway activation and sort purity"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-ahr, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "09b_ahr_pathway_activation.qmd", html_out = HTML_DIR)
+PW_DIR <- file.path(PROJECT, "workdir", "02_coverage_plots")
+rd_pw  <- function(f) read.delim(file.path(PW_DIR, f), stringsAsFactors = FALSE, check.names = FALSE)
+pw   <- settings$pathway
+ind  <- rd_pw("pathway_induction.tsv")
+sc   <- rd_pw("pathway_score.tsv")
+pur  <- rd_pw("sort_purity.tsv")
+gps  <- rd_pw("pathway_genes_per_sample.tsv")
+sc$sample.group  <- factor(sc$sample.group,  levels = names(group_cols))
+pur$sample.group <- factor(pur$sample.group, levels = names(group_cols))
+```
+
+Two questions have to be answered before the genome-wide results can be read: did the AhR agonist activate
+AHR signalling in the tissue, and are the sorted neuronal nuclei neuronal? This chapter answers both from
+genes chosen in advance, not from this dataset's own differential expression result.
+
+## How activation is measured
+
+```{r ahr-method, results="asis"}
+cat(sprintf(
+"<p>The readout uses the canonical, direct AHR target genes <b>%s</b> (core, scored), selected by a literature survey (<code>design/RN19010.ahr_target_survey.md</code>): each is driven by xenobiotic response elements, its induction requires AHR in vivo, and Cyp1a1, Ahrr and Tiparp are themselves feedback regulators of the pathway. The AhR-Nrf2 battery (%s) and the neuron-specific context gene %s are reported but not scored. A core target with a mean of fewer than %s normalised counts leaves the score. Per library, the <b>pathway score</b> is the mean z-score of the scored targets (log2 normalised counts, z over all %d libraries); <b>score vs control</b> subtracts the mean score of the control libraries of the same cell type, so 0 means 'like the controls'.</p>\n",
+  paste(pw$core_targets, collapse = ", "), paste(pw$battery, collapse = ", "), paste(pw$context_genes, collapse = ", "),
+  10, nrow(sc)))
+cat(sprintf("<p>Genes used in the score: <b>%s</b>.</p>\n", unique(sc$score_genes)[1]))
+```
+
+## Target induction per cell type
+
+```{r ahr-induction-fig, results="asis"}
+d <- gps[gps$role %in% c("core_target", "battery", "context", "receptor"), ]
+d$gene <- factor(d$gene, levels = unique(c("Ahr", pw$core_targets, pw$battery, pw$context_genes)))
+d$sample.group <- factor(d$sample.group, levels = names(group_cols))
+p <- ggplot(d, aes(sample.group, log2_norm, fill = sample.group)) +
+  geom_boxplot(outlier.shape = NA, alpha = .6) +
+  geom_jitter(aes(colour = sample), width = .15, size = 1.5, show.legend = FALSE) +
+  facet_wrap(~ gene, scales = "free_y", nrow = 2) +
+  scale_fill_manual(values = group_cols, name = NULL) + scale_colour_manual(values = sample_cols) +
+  labs(title = "AhR receptor and target genes per library", subtitle = group_n_text(),
+       x = NULL, y = "log2 (normalised counts + 1)") +
+  theme_crick() + theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(), legend.position = "bottom")
+rn_save_plot(p, "ahr_targets_per_library", width = 11, height = 6)
+ci <- ind[ind$gene %in% pw$core_targets, ]
+txt <- function(st) { x <- ci[ci$stratum == st, ]; paste(sprintf("%s %+.2f (padj %s)", x$gene, x$log2FC,
+  ifelse(is.na(x$padj_deseq2), "n.a.", format(signif(x$padj_deseq2, 2)))), collapse = ", ") }
+cat(rn_figure("ahr_targets_per_library", sprintf(
+  "Expression of Ahr and the AhR target genes in every library (log2 normalised counts + 1; %s). Mean log2 difference agonist minus control, with the DESeq2 adjusted p-value of the matching comparison: neurons (comp_1) %s; non-neuronal cells (comp_2) %s.",
+  group_n_text(), txt("Neuron"), txt("nonNeuron"))))
+```
+
+```{r ahr-induction-table}
+show <- ind; show$role <- ifelse(show$gene %in% pw$core_targets, "core (scored)",
+                         ifelse(show$gene %in% pw$battery, "AhR-Nrf2 battery", ifelse(show$gene == "Ahr", "receptor", "context")))
+show <- show[, c("gene", "role", "stratum", "n_treated", "n_control", "mean_log2_treated", "mean_log2_control",
+                 "log2FC", "welch_p", "log2FC_deseq2", "padj_deseq2")]
+names(show) <- c("gene", "role", "cell type", "n agonist", "n control", "mean log2 agonist", "mean log2 control",
+                 "log2FC (means)", "Welch p (descriptive)", "log2FC (DESeq2, shrunken)", "padj (DESeq2)")
+rn_table(show, "RN19010.ahr_target_induction",
+  "Induction of the AhR receptor and target genes per cell type. The Welch p-value is descriptive (n = 4 per group); the inference is the DESeq2 adjusted p-value of comp_1 (neurons) and comp_2 (non-neuronal cells).")
+```
+
+## Pathway score per library
+
+```{r ahr-score, results="asis"}
+p <- ggplot(sc, aes(sample.group, score_vs_control, fill = sample.group)) +
+  geom_hline(yintercept = 0, colour = "#666666") +
+  geom_boxplot(outlier.shape = NA, alpha = .6) +
+  geom_jitter(aes(colour = sample), width = .15, size = 2.2, show.legend = FALSE) +
+  scale_fill_manual(values = group_cols, guide = "none") + scale_colour_manual(values = sample_cols) +
+  labs(title = "AhR pathway score relative to the controls of the same cell type",
+       subtitle = sprintf("mean z-score of %s | %s", unique(sc$score_genes)[1], group_n_text()),
+       x = NULL, y = "pathway score - control mean") + theme_crick()
+rn_save_plot(p, "ahr_pathway_score", width = 7.5, height = 5)
+ag <- sc[sc$treatment == "AhR agonist", ]
+ctl <- sc[sc$treatment == "Control", ]
+thr <- sapply(split(ctl$score_vs_control, ctl$stratum), max)
+resp <- ag$score_vs_control > thr[ag$stratum]
+cat(rn_figure("ahr_pathway_score", sprintf(
+  "Pathway score of every library minus the mean of the control libraries of the same cell type (%s). Group means: %s. %d of %d agonist-treated libraries score above the highest control of their cell type%s.",
+  group_n_text(),
+  paste(sprintf("%s %+.2f", levels(sc$sample.group), tapply(sc$score_vs_control, sc$sample.group, mean)), collapse = ", "),
+  sum(resp), nrow(ag),
+  if (any(!resp)) sprintf("; not above: %s", paste(ag$sample[!resp], collapse = ", ")) else "")))
+```
+
+## Receptor expression
+
+```{r ahr-receptor, results="asis"}
+r <- gps[gps$gene == "Ahr", ]
+m <- tapply(r$norm_count, factor(r$sample.group, levels = names(group_cols)), mean)
+cat(sprintf("<p>Ahr is expressed in both fractions: mean normalised counts %s. An agonist can only act where the receptor is present; agonists can also lower the receptor through feedback, so Ahr is reported, never used as an activation readout.</p>\n",
+            paste(sprintf("%s %.0f", names(m), m), collapse = ", ")))
+```
+
+## Sort purity
+
+```{r ahr-purity, results="asis"}
+mk <- grep("^marker_", names(pur), value = TRUE)
+long <- do.call(rbind, lapply(mk, function(k) data.frame(set = sub("^marker_", "", k), sample = pur$sample,
+                                                       group = pur$sample.group, value = pur[[k]])))
+long <- long[is.finite(long$value), ]
+p <- ggplot(long, aes(group, value, fill = group)) +
+  geom_boxplot(outlier.shape = NA, alpha = .6) +
+  geom_jitter(aes(colour = sample), width = .15, size = 1.6, show.legend = FALSE) +
+  facet_wrap(~ set, nrow = 1) +
+  scale_fill_manual(values = group_cols, guide = "none") + scale_colour_manual(values = sample_cols) +
+  labs(title = "Marker gene sets per library", subtitle = "mean log2 (normalised counts + 1) of each marker set",
+       x = NULL, y = "marker score") +
+  theme_crick() + theme(axis.text.x = element_text(angle = 90, hjust = 1, vjust = .5))
+rn_save_plot(p, "sort_purity_markers", width = 10, height = 4.5)
+mm <- function(k) { v <- tapply(pur[[k]], pur$stratum, mean); sprintf("%s: Neuron %.2f, nonNeuron %.2f", sub("^marker_", "", k), v[["Neuron"]], v[["nonNeuron"]]) }
+cat(rn_figure("sort_purity_markers", sprintf(
+  "Marker scores per library for neuronal and non-neuronal cell types (genes listed in coverage_settings.yaml of the coverage module). Mean per fraction - %s.",
+  paste(vapply(mk, mm, ""), collapse = "; "))))
+if ("reporter_per_million_unmapped" %in% names(pur)) {
+  p2 <- ggplot(pur, aes(sample.group, reporter_reads, fill = sample.group)) +
+    geom_boxplot(outlier.shape = NA, alpha = .6) +
+    geom_jitter(aes(colour = sample), width = .15, size = 2, show.legend = FALSE) +
+    scale_fill_manual(values = group_cols, guide = "none") + scale_colour_manual(values = sample_cols) +
+    labs(title = "eGFP-KASH reporter reads", subtitle = "reads with an exact 25-mer of the eGFP coding sequence among the unmapped reads",
+         x = NULL, y = "reporter reads") + theme_crick()
+  rn_save_plot(p2, "sort_purity_reporter", width = 7.5, height = 4.5)
+  rr <- tapply(pur$reporter_reads, pur$stratum, function(x) sprintf("median %s (range %s-%s)", median(x), min(x), max(x)))
+  cat(rn_figure("sort_purity_reporter", sprintf(
+    "Reads from the eGFP part of the AAV9-CaMKII-eGFP-KASH reporter, counted among the unmapped reads of each library (the reporter is absent from the mouse genome). Neuronal (eGFP-KASH+) libraries: %s; non-neuronal (eGFP-KASH-) libraries: %s. The count is relative: reads soft-clipped into the reporter but mapped are not counted.",
+    rr[["Neuron"]], rr[["nonNeuron"]])))
+}
+```
+
+```{r ahr-purity-table}
+rn_table(pur, "RN19010.sort_purity", "Marker scores and reporter reads per library.")
+```
+
+## Caveats
+
+- The target panel measures the transcriptional response; it says nothing about the ligand dose reaching a cell
+  or about protein. The descriptive Welch p-values rest on n = 4 per group.
+- The non-neuronal fraction is a mixture (glia, smooth muscle, immune cells, fibroblasts); a change there can
+  reflect composition as well as induction.
+- The libraries are nuclear RNA, rich in unspliced reads; gene-level and exon-level numbers can differ.
+- The public FASTQ files were downsampled to 25 million reads, which lowers the counts of weakly expressed
+  targets such as Cyp1a1 in untreated neurons.

@@ -1,0 +1,78 @@
+{
+  "_comment": "The analyst's answers for RN19010 (skill bulkRNAseq-main-define-analysis-settings), 2026-12-12.",
+  "analysis_scope": {
+    "calculate_DGE": true,
+    "calculate_LRT": true,
+    "de_engine": "DESeq2",
+    "model": "~ condition (per comparison, from model.table.txt)",
+    "covariates": [],
+    "external_dge_results": "none",
+    "external_lrt_results": "none",
+    "external_pca": "none"
+  },
+  "thresholds": {
+    "padj": 0.05,
+    "log2fc_for_tables": "none",
+    "log2fc_for_highlighting": 0,
+    "note": "analyst 2026-12-12: padj < 0.05 only, no log2FC cut-off in tables, gene lists or figures"
+  },
+  "exploratory": {
+    "n_top_variable_genes": 1000,
+    "genes_of_interest": [
+      "Ahr",
+      "Cyp1a1",
+      "Cyp1b1",
+      "Ahrr",
+      "Tiparp",
+      "Cyp1a2",
+      "Nqo1",
+      "Kcnj12",
+      "Elavl4",
+      "Snap25",
+      "Phox2b",
+      "Ret",
+      "Sox10",
+      "Plp1"
+    ]
+  },
+  "timecourse": {
+    "design_column": "none",
+    "units": "none"
+  },
+  "display": {
+    "project_name": "AHR_enteric_neurons",
+    "count_table_headline": "TPM-values for all Samples",
+    "count_table_sidelabel": "TPM",
+    "heatmap_headline": "Heatmap: Row-averaged Expr"
+  },
+  "biologic": {
+    "viewer_requested": true,
+    "public_access": true,
+    "primDataDB": "ASK - Pachnis lab data schema, looked up in the website step",
+    "lab_categories_table": "ASK - looked up in the website step"
+  },
+  "reporting": {
+    "tissue": "colonic muscularis externa with myenteric plexus (longitudinal muscle peeled from the colon wall), Dounce-homogenised; nuclei FACS-sorted into eGFP-KASH+ (neuronal) and eGFP-KASH- (non-neuronal) fractions",
+    "collection_details": "male C57BL/6 SPF mice; AAV9-CaMKII-eGFP-KASH i.v. at 6 weeks; 3-methylcholanthrene 26.5 mg/kg i.p. or corn oil at 8 weeks, tissue 14 h later; nuclear RNA (PureLink RNA Micro), Ovation RNA-Seq V2 + Ovation Ultralow V2 libraries, HiSeq 4000 single-end; public FASTQs downsampled to 25 M reads by the submitter (GEO GSE140292)",
+    "manuscript_title": "Neuronal programming by microbiota regulates intestinal physiology (Obata et al., Nature 578, 284-289, 2020; doi:10.1038/s41586-020-1975-8)",
+    "manuscript_abstract": "See the publication (doi:10.1038/s41586-020-1975-8). GEO series summary: the gut environmental sensor AhR is induced in colonic neurons in response to microbiota colonisation and regulates intestinal peristalsis in an AhR ligand-dependent manner; this experiment used RNA sequencing to identify genes regulated in mouse colonic neurons by AhR activation."
+  },
+  "pathway": {
+    "core_targets": [
+      "Cyp1a1",
+      "Cyp1b1",
+      "Ahrr",
+      "Tiparp",
+      "Cyp1a2"
+    ],
+    "battery": [
+      "Nqo1",
+      "Ugt1a6a",
+      "Gsta1"
+    ],
+    "context_genes": [
+      "Kcnj12"
+    ],
+    "source": "design/RN19010.ahr_target_survey.md"
+  }
+}

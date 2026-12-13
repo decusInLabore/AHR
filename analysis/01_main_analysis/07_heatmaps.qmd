@@ -1,0 +1,99 @@
+---
+title: "Heatmaps"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-hm, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "07_heatmaps.qmd", html_out = HTML_DIR)
+suppressPackageStartupMessages({library(ComplexHeatmap); library(circlize)})
+```
+
+
+Heatmaps show the expression pattern behind the summaries of the previous chapters: each row is a gene, each
+column a library, and the colour is expression relative to the row mean.
+
+```{r hm-load, results="hide"}
+vst <- read_work("vst.tsv"); varg <- read_work("gene_variability.tsv")
+mat <- as.matrix(vst[, sample_ids]); rownames(mat) <- vst$gene_name
+## every heatmap of this book goes through the house helper: row z-scores on the blue-white-red
+## Crick scale, group and sample annotation bars from the colour sheet, columns split by sample group,
+## a frame around each block, no cell borders, legends at the bottom
+draw_hm <- function(rows, base, title, width = 8, height = 8, show_rows = TRUE) {
+  m <- mat[rows, , drop = FALSE]
+  m <- m[is.finite(rowSums(m)) & apply(m, 1, sd) > 0, , drop = FALSE]
+  ## Gene names are shown up to HEATMAP_MAX_ROW_LABELS rows. The canvas grows with the gene
+  ## list and the font is then scaled to the row height, so labels never overlap; the reader
+  ## magnifies the downloaded pdf when the html type is too small to read.
+  label_rows <- show_rows && nrow(m) <= HEATMAP_MAX_ROW_LABELS
+  if (label_rows) height <- heatmap_height(nrow(m), height)
+  ht <- heatmap_samples(m, dfColors, column_title = title,
+                        show_row_names = label_rows,
+                        row_fontsize = heatmap_row_fontsize(nrow(m), height - 2.6))
+  rn_save_plot(function() draw(ht, heatmap_legend_side = "bottom", annotation_legend_side = "bottom"),
+               base, width = width, height = height)
+  nrow(m)
+}
+```
+
+## The most variable genes
+
+```{r hm-variable, results="asis"}
+top <- varg$gene_id[varg$aboveCutOff %in% c(TRUE, "TRUE")]
+rows <- match(top, vst$gene_id); rows <- rows[!is.na(rows)]
+n <- draw_hm(rows, "heatmap_most_variable", sprintf("%s most variable genes", format(length(rows), big.mark = ",")),
+             width = 8, height = 9, show_rows = FALSE)
+cat(rn_figure("heatmap_most_variable", sprintf(
+  "The %s most variable genes across all %d libraries, each row centred and scaled. Columns are grouped by sample group (%s); the principal component chapter quantifies which factor this structure follows.",
+  format(n, big.mark = ","), length(sample_ids), group_n_text())))
+```
+
+## Genes significant in a comparison
+
+```{r hm-contrasts, results="asis"}
+genes_tab <- read_work("RN19010.gene.table.tsv")
+items <- list()
+for (i in seq_len(nrow(dge_rows))) {
+  id <- dge_rows$comparisonID[i]; cmp <- dge_rows$comparison[i]
+  k <- contrast_index(id)
+  padj <- genes_tab[[col_padj(k, cmp)]]
+  sel <- which(!is.na(padj) & padj < as.numeric(settings$thresholds$padj))
+  if (length(sel) < 3) next
+  rows <- match(genes_tab$gene_id[sel], vst$gene_id); rows <- rows[!is.na(rows)]
+  base <- sprintf("heatmap_%s", id)
+  n <- draw_hm(rows, base, sprintf("%s (%d genes)", cmp, length(rows)), width = 8, height = 7)
+  items[[length(items) + 1]] <- list(label = cmp, base = base, text = sprintf(
+    "The %d genes significant at padj < %s in %s, shown across all libraries. %s",
+    n, settings$thresholds$padj, comparison_label(id),
+    paste("Rows are centred and scaled, so the colour shows the pattern rather than the expression level.",
+          if (n <= HEATMAP_MAX_ROW_LABELS)
+            "Gene names are printed; the type is sized to the row height, so download the pdf and magnify it to read them."
+          else sprintf("The gene list exceeds %d rows, so names are not printed.", HEATMAP_MAX_ROW_LABELS))))
+}
+if (length(items)) cat(rn_dropdown_figures("heatmap_contrast_menu", items, prompt = "Select comparison:"))
+```
+
+```{r hm-note, results="asis"}
+skipped <- setdiff(dge_rows$comparison, vapply(items, `[[`, "", "label"))
+if (length(skipped)) cat(sprintf(
+  "<p class=\"report-note\">No heatmap is shown for %s: fewer than three genes reach significance, so a heatmap would display noise rather than a pattern. The gene-level results are in the differential expression chapter.</p>\n",
+  paste(skipped, collapse = " and ")))
+```
+
+## AhR target genes across the samples
+
+```{r hm-ahr, results="asis"}
+pw <- settings$pathway
+ahr_genes <- c(pw$core_targets, pw$battery, pw$context_genes, "Ahr")
+rows <- which(vst$gene_name %in% ahr_genes)
+rows <- rows[order(match(vst$gene_name[rows], ahr_genes))]
+n <- draw_hm(rows, "heatmap_ahr_targets", "AhR receptor and target genes", width = 8, height = 5)
+missing <- setdiff(ahr_genes, vst$gene_name)
+cat(rn_figure("heatmap_ahr_targets", sprintf(
+  "Expression of the AhR receptor (Ahr), its core targets (%s), the AhR-Nrf2 battery (%s) and the neuronal context gene (%s) across all libraries, each row centred and scaled. The gene list comes from a literature survey, not from this dataset (design/RN19010.ahr_target_survey.md). %d of %d genes passed the expression filter%s.",
+  paste(pw$core_targets, collapse = ", "), paste(pw$battery, collapse = ", "), paste(pw$context_genes, collapse = ", "),
+  n, length(ahr_genes), if (length(missing)) sprintf("; not detected: %s", paste(missing, collapse = ", ")) else "")))
+```

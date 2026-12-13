@@ -1,0 +1,32 @@
+---
+title: "Review of the results"
+format:
+  html:
+    output-ext: htm
+---
+
+<!-- Skeleton of the closing review chapter (skill bulkRNAseq-main-result-reasoning). Written LAST, after every
+other chapter is computed, rendered and checked; every number is read back from the saved tables in the chunks,
+never typed. Not yet written for RN19010 - this file is not in the render list. -->
+
+```{r setup-review, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "14_result_review.qmd", html_out = HTML_DIR)
+```
+
+## The question
+
+<!-- the analysis goal in the analyst's words, from the project metadata -->
+
+## What the data support
+
+<!-- each claim with its evidence: comparison, threshold, group sizes, numbers read from the tables -->
+
+## What could also explain it
+
+<!-- per headline result: the alternative explanation and the check that tests it -->
+
+## What would settle the open questions
+
+<!-- concrete analyses or experiments, each tied to a finding -->

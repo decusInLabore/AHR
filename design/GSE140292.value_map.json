@@ -1,0 +1,10 @@
+{
+  "f_CellType": {
+    "neuronal": "Neuron",
+    "non-neuronal": "nonNeuron"
+  },
+  "f_Treatment": {
+    "AhR agonist (3-methylcholanthrene)": "AhR agonist",
+    "Control (corn oil)": "Control"
+  }
+}

@@ -1,0 +1,108 @@
+# _quarto.yml - RN19010 Main_Analysis book (skill general-html-report-style)
+project:
+  type: website
+  output-dir: ../../../../html_local/01_main_analysis
+  render:
+    - Main_Analysis.qmd
+    - 01_analysis_guide.qmd
+    - 02_data_access.qmd
+    - 03_design_and_model.qmd
+    - 04_alignment_qc.qmd
+    - 05_sample_characterization.qmd
+    - 06_pca.qmd
+    - 07_heatmaps.qmd
+    - 07b_custom_heatmaps_by_celltype.qmd
+    - 08_dge.qmd
+    - 09_lrt.qmd
+    - 09b_ahr_pathway_activation.qmd
+    - 09c_literature_context.qmd
+    - 10_enrichment_hypergeometric.qmd
+    - 11_gsea.qmd
+    - 12_project_summary.qmd
+    - 13_methods.qmd
+    # 14_result_review.qmd: written last (bulkRNAseq-main-result-reasoning)
+
+metadata-files:
+  - ../report_authors.yml
+
+format:
+  html:
+    theme: [default, rn19010.theme.scss]
+    css: rn19010.report.style.css
+    embed-resources: true
+    code-fold: true
+    code-summary: "Show code"
+    code-tools: false
+    highlight-style: arrow
+    code-line-numbers: true
+    code-copy: true
+    df-print: kable
+    toc: true
+    toc-depth: 5
+    toc-title: Contents
+    toc-location: left
+    number-sections: false
+    output-ext: html
+
+execute:
+  echo: true
+  freeze: auto
+
+website:
+  title: "RN19010 AhR agonist response of colonic enteric neurons"
+  favicon: logo.ico
+  search: false
+  page-footer:
+    left: "Computational Biology analysis: Stefan Boeing · Code: [decusInLabore/AHR](https://github.com/decusInLabore/AHR){target=\"_blank\"}"
+    right: "The Francis Crick Institute · Project RN19010 bulk RNA-seq · bioLOGIC"
+  sidebar:
+    style: docked
+    collapse-level: 99
+    logo: crick_logo.png
+    search: false
+    contents:
+      - section: "Overview"
+        contents:
+          - file: Main_Analysis.qmd
+            text: "Analysis overview"
+      - section: "Orientation"
+        contents:
+          - file: 01_analysis_guide.qmd
+            text: "How to read this report"
+          - file: 02_data_access.qmd
+            text: "Getting the data into R or python"
+          - file: 03_design_and_model.qmd
+            text: "Design and statistical model"
+          - file: 04_alignment_qc.qmd
+            text: "Sequencing and alignment QC"
+      - section: "Exploratory analysis"
+        contents:
+          - file: 05_sample_characterization.qmd
+            text: "Sample characterisation"
+          - file: 06_pca.qmd
+            text: "Principal component analysis"
+          - file: 07_heatmaps.qmd
+          - file: 07b_custom_heatmaps_by_celltype.qmd
+            text: "Heatmaps"
+      - section: "Differential expression"
+        contents:
+          - file: 08_dge.qmd
+            text: "Differential gene expression"
+          - file: 09_lrt.qmd
+            text: "Likelihood-ratio tests"
+      - section: "AhR signalling"
+        contents:
+          - file: 09b_ahr_pathway_activation.qmd
+          - file: 09c_literature_context.qmd
+            text: "AhR pathway activation and sort purity"
+      - section: "Category enrichment"
+        contents:
+          - file: 10_enrichment_hypergeometric.qmd
+            text: "Hypergeometric enrichment"
+          - file: 11_gsea.qmd
+            text: "Gene set enrichment analysis"
+      - section: "Closing"
+        contents:
+          - file: 12_project_summary.qmd
+            text: "Summary, controls and methods"
+          - file: 13_methods.qmd

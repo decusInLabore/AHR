@@ -1,0 +1,239 @@
+{
+  "project_id": "RN19010",
+  "record": "analysis settings (skill bulkRNAseq-main-define-analysis-settings); ASK = still to be answered",
+  "project": {
+    "species": "mus_musculus",
+    "genome_build": "GRCm39",
+    "annotation_release": "release-116",
+    "experiment_type": "bulk_rna_seq"
+  },
+  "library": {
+    "paired_end": false,
+    "strandedness": "unstranded",
+    "strandedness_note": "unstranded Ovation RNA-Seq V2 protocol; the pipeline's strand check classed 14/16 samples as undetermined (about 43% sense / 57% antisense, a mild antisense bias) and 2 as unstranded; RSEM quantified all samples unstranded",
+    "stranded": false,
+    "read_length": "76bp",
+    "read_length_note": "median raw read length over 16 FastQC reports"
+  },
+  "data": {
+    "quantification_level": "gene",
+    "counts_file": "/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/workdir/nfcore_rnaseq/rnaseq-results/star_rsem/rsem.merged.gene_counts.tsv",
+    "tpm_file": "/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/workdir/nfcore_rnaseq/rnaseq-results/star_rsem/rsem.merged.gene_tpm.tsv"
+  },
+  "analysis_scope": {
+    "calculate_DGE": true,
+    "calculate_LRT": true,
+    "de_engine": "DESeq2",
+    "model": "~ condition (per comparison, from model.table.txt)",
+    "covariates": [],
+    "comparisons": [
+      "comp_1",
+      "comp_2",
+      "comp_3",
+      "comp_4"
+    ],
+    "lrt_models": [
+      "LRT_CellType",
+      "LRT_Treatment"
+    ],
+    "external_dge_results": "none",
+    "external_lrt_results": "none",
+    "external_pca": "none"
+  },
+  "thresholds": {
+    "padj": 0.05,
+    "log2fc_for_tables": "none",
+    "log2fc_for_highlighting": 0,
+    "note": "analyst 2026-12-12: padj < 0.05 only, no log2FC cut-off in tables, gene lists or figures"
+  },
+  "exploratory": {
+    "n_top_variable_genes": 1000,
+    "genes_of_interest": [
+      "Ahr",
+      "Cyp1a1",
+      "Cyp1b1",
+      "Ahrr",
+      "Tiparp",
+      "Cyp1a2",
+      "Nqo1",
+      "Kcnj12",
+      "Elavl4",
+      "Snap25",
+      "Phox2b",
+      "Ret",
+      "Sox10",
+      "Plp1"
+    ]
+  },
+  "timecourse": {
+    "design_column": "none",
+    "units": "none"
+  },
+  "display": {
+    "project_name": "AHR_enteric_neurons",
+    "count_table_headline": "TPM-values for all Samples",
+    "count_table_sidelabel": "TPM",
+    "heatmap_headline": "Heatmap: Row-averaged Expr"
+  },
+  "biologic": {
+    "viewer_requested": true,
+    "primDataDB": "vpl_data",
+    "lab_categories_table": "vp_lab_categories",
+    "db_user": "<from config/local_connection.json>",
+    "db_host": "<from config/local_connection.json>",
+    "db_port": "<from config/local_connection.json>",
+    "public_access": true,
+    "open_items": [],
+    "operational_project_id": 9,
+    "operational_project_note": "CRK0005 'Gut neuronal cell transcriptomes' - analyst 2026-12-12",
+    "users": [
+      {
+        "email": "stefan.boeing@crick.ac.uk",
+        "user_id": 31,
+        "level": "WRITE"
+      },
+      {
+        "email": "yuuki.obata@crick.ac.uk",
+        "user_id": 8,
+        "level": "WRITE"
+      },
+      {
+        "email": "Vassilis.Pachnis@crick.ac.uk",
+        "user_id": 40,
+        "level": "READ"
+      },
+      {
+        "email": "pachnis_lab_internal",
+        "user_id": 232,
+        "level": "READ"
+      }
+    ],
+    "viewer": {
+      "category_highlight_param": "",
+      "note": "Name of the scatterplot query parameter that highlights a category's genes. Not part of the documented viewer URL contract; the SSO-gated page returns the same HTML for any parameter, so it could not be verified before upload. Leave empty to emit the plain, verified scatterplot links; set it once tested against the live RN19010 site (website step)."
+    },
+    "website": {
+      "site_url": "https://biologic.crick.ac.uk",
+      "experiment_code": "RN19010",
+      "operational_project_id": 9,
+      "operational_project_name": "Gut neuronal cell transcriptomes",
+      "operational_project_code": "CRK0005",
+      "experiment_name": "AhR agonist response of colonic enteric neurons (GSE140292 re-analysis)",
+      "main_question": "Which genes does activation of the aryl hydrocarbon receptor induce in colonic myenteric neurons, and how does the neuronal response differ from the response of the non-neuronal cells of the same tissue?",
+      "short_description": "Re-analysis of the published bulk nuclear RNA-seq of GEO GSE140292 (Obata et al., Nature 2020): colonic myenteric neuronal (eGFP-KASH+) and non-neuronal (eGFP-) nuclei of mice treated with the AhR agonist 3-methylcholanthrene or corn oil, four libraries per group. Processed with nf-core/rnaseq 3.26.0 against Ensembl GRCm39 release 116 and analysed with DESeq2; genes are called at padj < 0.05 with no fold-change cut-off.",
+      "lab": "Pachnis Lab",
+      "lead_scientist": "Yuuki Obata",
+      "public_access": true,
+      "users": [
+        {
+          "email": "stefan.boeing@crick.ac.uk",
+          "name": "Stefan Boeing",
+          "permission": "WRITE",
+          "user_id": 31
+        },
+        {
+          "email": "yuuki.obata@crick.ac.uk",
+          "name": "Yuuki Obata",
+          "permission": "WRITE",
+          "user_id": 8
+        },
+        {
+          "email": "Vassilis.Pachnis@crick.ac.uk",
+          "name": "Vassilis Pachnis",
+          "permission": "READ",
+          "user_id": 40
+        },
+        {
+          "email": "pachnis_lab_internal",
+          "name": "Pachnis Lab internal",
+          "permission": "READ",
+          "user_id": 232
+        }
+      ],
+      "create_missing_users": false,
+      "web_folder": "/nemo/stp/babs/www/boeings/bioLOGIC_external/data/RN19010/html",
+      "web_url": "https://biologic.crick.ac.uk/mdata/RN19010/html/",
+      "tabs": [
+        "Main_Analysis.html",
+        "Coverage_Plots.html",
+        "MultiQC.html",
+        "GitHub_Repo.html"
+      ],
+      "modules": [
+        {
+          "tab": "Coverage_Plots.html",
+          "title": "Read coverage plots",
+          "intro_html": "The coverage module shows the sequencing reads themselves along the AhR receptor, its target genes and the marker genes of the sorted cell types, so a result of the main analysis can be checked against the raw signal. It also holds the AhR pathway activation score and the eGFP-KASH sort-purity assessment, which flags one control library (nonNeuron_Ctrl_4) with a raised reporter read count. Start at the coverage of Cyp1a1 and Ahrr, the two induced targets."
+        }
+      ],
+      "tables": {
+        "design": "RN19010_designTable",
+        "main": "RN19010_bulk_rna_seq_table",
+        "counts": "RN19010_count_table",
+        "pca": "RN19010_PCA",
+        "categories": "RN19010_cat_reference_db_table"
+      },
+      "count_table_source": "data/rsem.count.txt (RSEM expected counts, nf-core/rnaseq 3.26.0)",
+      "r_access_user": "RN19010_read_only",
+      "reference_category_db": "reference_categories_db_new",
+      "project_categories": "workdir/01_main_analysis/categories/RN19010.projectGmtFile.gmt",
+      "github_tab": {
+        "file": "GitHub_Repo.html",
+        "target": "reproducibility.git_repo_url"
+      },
+      "presentation": {
+        "title": "Result summary presentation",
+        "pptx": "RN19010.result.summary.pptx",
+        "pdf": "RN19010.result.summary.pdf",
+        "folder": "report_presentations",
+        "slides_folder": "slides",
+        "n_slides": 10,
+        "required": true,
+        "note": "Slideshow + pptx/pdf download in the Report text (STEP=report_presentation); analyst 2026-12-12."
+      },
+      "result_table_download": {
+        "required": true,
+        "note": "RN19010.result.table.xlsx offered for download in the Report text via STEP=report_result_table (analyst 2026-12-12)."
+      }
+    }
+  },
+  "reporting": {
+    "tissue": "colonic muscularis externa with myenteric plexus (longitudinal muscle peeled from the colon wall), Dounce-homogenised; nuclei FACS-sorted into eGFP-KASH+ (neuronal) and eGFP-KASH- (non-neuronal) fractions",
+    "collection_details": "male C57BL/6 SPF mice; AAV9-CaMKII-eGFP-KASH i.v. at 6 weeks; 3-methylcholanthrene 26.5 mg/kg i.p. or corn oil at 8 weeks, tissue 14 h later; nuclear RNA (PureLink RNA Micro), Ovation RNA-Seq V2 + Ovation Ultralow V2 libraries, HiSeq 4000 single-end; public FASTQs downsampled to 25 M reads by the submitter (GEO GSE140292)",
+    "manuscript_title": "Neuronal programming by microbiota regulates intestinal physiology (Obata et al., Nature 578, 284-289, 2020; doi:10.1038/s41586-020-1975-8)",
+    "manuscript_abstract": "See the publication (doi:10.1038/s41586-020-1975-8). GEO series summary: the gut environmental sensor AhR is induced in colonic neurons in response to microbiota colonisation and regulates intestinal peristalsis in an AhR ligand-dependent manner; this experiment used RNA sequencing to identify genes regulated in mouse colonic neurons by AhR activation."
+  },
+  "reproducibility": {
+    "container_engine": "apptainer/singularity",
+    "container_name": "r450.python310.ubuntu.22.04.v3",
+    "container_crick_path": "/flask/apps/containers/all-singularity-images/r450.python310.ubuntu.22.04.v3.sif",
+    "container_sif_sha256": "a1cf25cbd0069c07bd4aebce2f32d6489f2fe1e627370ef04d76a70a0e01b9b0",
+    "docker_hub_uri": "docker://boeings/r450.python310.ubuntu.22.04",
+    "docker_hub_tag": "2026.11",
+    "docker_hub_digest": "sha256:224110de13b8c71294e0c37d544dd55e982d7187ce8a953ad952a9fdb59b1b2c",
+    "docker_hub_url": "https://hub.docker.com/r/boeings/r450.python310.ubuntu.22.04",
+    "docker_label_sif_sha256": "a1cf25cbd0069c07bd4aebce2f32d6489f2fe1e627370ef04d76a70a0e01b9b0",
+    "docker_matches_crick_image": true,
+    "definition_file_url": "https://github.com/decusInLabore/singularityInstance/blob/main/definition_files/r450.python310.ubuntu.22.04.def",
+    "git_repo_url": "https://github.com/decusInLabore/AHR"
+  },
+  "_comment": "The analyst's answers for RN19010 (skill bulkRNAseq-main-define-analysis-settings), 2026-12-12.",
+  "pathway": {
+    "core_targets": [
+      "Cyp1a1",
+      "Cyp1b1",
+      "Ahrr",
+      "Tiparp",
+      "Cyp1a2"
+    ],
+    "battery": [
+      "Nqo1",
+      "Ugt1a6a",
+      "Gsta1"
+    ],
+    "context_genes": [
+      "Kcnj12"
+    ],
+    "source": "design/RN19010.ahr_target_survey.md"
+  }
+}

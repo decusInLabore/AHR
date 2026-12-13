@@ -1,0 +1,149 @@
+---
+title: "Category enrichment: hypergeometric test"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup-hg, results="hide", message=FALSE, warning=FALSE}
+source("_common.R")
+source("report_helpers.R")
+rn_init(chapter = "10_enrichment_hypergeometric.qmd", html_out = HTML_DIR)
+padj_cut <- as.numeric(settings$thresholds$padj)
+ENR_DIR  <- file.path(WORK_DIR, "enrichment")
+ep   <- jsonlite::read_json(file.path(ENR_DIR, "enrichment_parameters.json"), simplifyVector = TRUE)
+cep  <- jsonlite::read_json(file.path(WORK_DIR, "categories", "category_export_parameters.json"), simplifyVector = TRUE)
+summ <- read.delim(file.path(ENR_DIR, "enrichment_summary.tsv"), stringsAsFactors = FALSE)
+read_hg <- function(id, dir) {
+  f <- file.path(ENR_DIR, sprintf("hypergeometric_%s_%s.tsv", id, dir))
+  if (!file.exists(f)) return(NULL)
+  read.delim(f, stringsAsFactors = FALSE, quote = "", comment.char = "")
+}
+cat_link <- function(d) sprintf('<a href="%s" target="_blank">%s</a>', view_category(d$cat_id), d$cat_name)
+dir_word <- c(up = "higher", down = "lower")
+```
+
+The hypergeometric test asks a simple question of a gene list: given how many genes were tested, is a
+category represented among the significant genes more often than chance would allow? It uses only the
+significant genes (padj < 0.05, no fold-change cut-off), so a comparison with few of them has little to test.
+In this experiment that is the case for the agonist comparisons: the neuronal agonist response (`comp_1`) has
+18 significant genes and the non-neuronal one (`comp_2`) 139, whereas the cell-type comparisons (`comp_3`,
+`comp_4`) have thousands. Coordinated shifts that are too small to make single genes significant are the
+subject of the next chapter (gene set enrichment analysis).
+
+```{r hg-params, results="asis"}
+cat(sprintf("<p>Gene categories: %s sets of %d to %d genes exported from the bioLOGIC category database (`reference_categories_db_new`; collections: %s, the last being the Pachnis lab category table). At test time sets were restricted to %d to %d genes present among the tested genes. Universe: %s. Gene lists: %s. P-values were adjusted per comparison and direction (Benjamini-Hochberg). The likelihood-ratio tests were not tested here: %s.</p>\n",
+  format(ep$n_categories, big.mark = ","), cep$min_set_size, cep$max_set_size,
+  paste(ep$collections, collapse = ", "), ep$min_set_size, ep$max_set_size,
+  ep$hypergeometric_universe, ep$hypergeometric_gene_lists, ep$lrt))
+```
+
+## Overview
+
+```{r hg-overview-table}
+ov <- data.frame(comparison = summ$comparison, `genes tested` = summ$genes_ranked,
+                 `significant up` = summ$sig_up, `significant down` = summ$sig_down,
+                 `categories tested` = summ$hg_sets_tested,
+                 `enriched among up (padj < 0.05)` = summ$hg_sig_up,
+                 `enriched among down (padj < 0.05)` = summ$hg_sig_down,
+                 `enriched among all significant (padj < 0.05)` = summ$hg_sig_any, check.names = FALSE)
+rn_table(ov, "RN19010.hypergeometric_overview", sprintf(
+  "Hypergeometric enrichment per comparison and direction. Significant genes are those with padj < %s and no fold-change cut-off; 'up' means higher in the first-named group. Gene counts can differ by a few from the differential expression chapter because genes sharing a symbol are collapsed to one. The cell-type comparisons enrich thousands of categories because the gene lists are long and the collections overlap; the agonist comparisons enrich almost nothing because their gene lists are short.",
+  padj_cut))
+```
+
+## Enriched categories per comparison
+
+```{r hg-tables}
+items <- list(); empty <- character(0)
+for (i in seq_len(nrow(dge_rows))) {
+  id <- dge_rows$comparisonID[i]; cmp <- dge_rows$comparison[i]
+  for (dir in c("up", "down")) {
+    d <- read_hg(id, dir)
+    if (is.null(d)) { empty <- c(empty, sprintf("%s (%s: no significant genes)", cmp, dir)); next }
+    d <- d[!is.na(d$padj) & d$padj < padj_cut, ]
+    if (!nrow(d)) { empty <- c(empty, sprintf("%s (%s)", cmp, dir)); next }
+    d <- d[order(-d$fold_enrichment, d$padj), ]
+    d$category <- cat_link(d)
+    out <- d[, c("category", "collection", "overlap", "set_size", "expected", "fold_enrichment", "padj", "genes")]
+    names(out) <- c("category", "collection", "genes in overlap", "category size", "expected overlap",
+                    "fold enrichment", "padj", "overlapping genes")
+    items[[length(items) + 1]] <- list(label = sprintf("%s - %s", cmp, dir), df = out,
+      base = sprintf("RN19010.hypergeometric_%s_%s", id, dir),
+      text = paste0(sprintf("Categories over-represented among the %d genes significantly %s in %s (padj < %s, no fold-change cut-off), ordered by fold enrichment (observed overlap divided by the overlap expected from the category size). %d categories reach padj < %s; the interactive table shows the first 200, the Excel download holds all. The category name links to its bioLOGIC category view, which becomes available once the project is uploaded to bioLOGIC.",
+                     d$n_genes[1], dir_word[[dir]], comparison_label(id), padj_cut, nrow(d), padj_cut), ma_volcano_links(id)))
+  }
+}
+if (length(items)) rn_dropdown_tables("hg_menu", items, prompt = "Select comparison and direction:", max_rows = 200, escape = FALSE)
+```
+
+```{r hg-empty, results="asis"}
+if (length(empty)) cat(sprintf(
+ "<p class=\"report-note\">No category reaches padj &lt; %s for: %s. This is reported rather than omitted, because an absent enrichment result is easily mistaken for an analysis that was not run. With 18 significant genes in the neuronal agonist comparison and 139 in the non-neuronal one, a hypergeometric test over several thousand categories has very little power after multiple-testing correction.</p>\n",
+ padj_cut, paste(empty, collapse = "; ")))
+```
+
+## The agonist comparisons in detail
+
+Because the agonist comparisons carry the main question of the study, their best-ranked categories are shown
+below even where they do not survive the multiple-testing correction. They are a description of the short
+gene lists, not evidence of enrichment.
+
+```{r hg-agonist}
+items <- list()
+for (id in c("comp_1", "comp_2")) {
+  d <- read_hg(id, "any"); if (is.null(d)) next
+  d <- head(d[order(d$pvalue), ], 25)
+  d$category <- cat_link(d)
+  out <- d[, c("category", "collection", "overlap", "set_size", "fold_enrichment", "pvalue", "padj", "genes")]
+  names(out) <- c("category", "collection", "genes in overlap", "category size", "fold enrichment",
+                  "p-value", "padj", "overlapping genes")
+  items[[length(items) + 1]] <- list(label = dge_rows$comparison[dge_rows$comparisonID == id], df = out,
+    base = sprintf("RN19010.hypergeometric_%s_top25", id),
+    text = paste0(sprintf("The 25 categories with the smallest unadjusted p-value for all %d significant genes of %s (up and down combined). %d of them reach padj < %s. Overlaps of one or two genes drive most of these rows; read them as a description of the gene list. The full result is in the Excel download.",
+                   d$n_genes[1], comparison_label(id), sum(d$padj < padj_cut), padj_cut), ma_volcano_links(id)))
+}
+if (length(items)) rn_dropdown_tables("hg_agonist_menu", items, prompt = "Select comparison:", max_rows = 25, escape = FALSE)
+```
+
+## Strongest categories per comparison
+
+```{r hg-bars, results="asis"}
+items <- list()
+for (i in seq_len(nrow(dge_rows))) {
+  id <- dge_rows$comparisonID[i]; cmp <- dge_rows$comparison[i]
+  k <- do.call(rbind, lapply(c("up", "down"), function(dir) {
+    d <- read_hg(id, dir); if (is.null(d)) return(NULL)
+    d <- d[!is.na(d$padj) & d$padj < padj_cut, ]; if (!nrow(d)) return(NULL)
+    d <- head(d[order(d$padj, -d$fold_enrichment), ], 12); d$dir <- dir; d }))
+  if (is.null(k) || !nrow(k)) next
+  k$label <- substr(gsub("_", " ", k$cat_name), 1, 60)
+  k$label <- make.unique(k$label, sep = " ")
+  k$score <- ifelse(k$dir == "up", 1, -1) * -log10(k$padj)
+  p <- ggplot(k, aes(reorder(label, score), score, fill = dir)) + geom_col() + coord_flip() +
+    scale_fill_manual(values = c(up = DE_UP, down = DE_DOWN), name = "genes",
+                      labels = c(up = "higher in first group", down = "lower in first group")) +
+    labs(title = sprintf("Over-represented categories: %s", cmp), subtitle = fig_subtitle(id, thresholds = FALSE),
+         x = NULL, y = "signed -log10 adjusted p (hypergeometric)") +
+    theme_crick(base_size = 9)
+  base <- sprintf("hypergeometric_top_%s", id); rn_save_plot(p, base, width = 8.5, height = 6.5)
+  items[[length(items) + 1]] <- list(label = cmp, base = base, text = paste0(sprintf(
+    "Up to twelve categories per direction with the smallest adjusted p-value among the genes significantly higher (red, bars to the right) or lower (blue, bars to the left) in %s; only categories with padj < %s are shown. Gene lists use padj < %s with no fold-change cut-off. Comparisons without any significant category are not shown.",
+    comparison_label(id), padj_cut, padj_cut), ma_volcano_links(id)))
+}
+if (length(items)) cat(rn_dropdown_figures("hg_bar_menu", items, prompt = "Select comparison:"))
+```
+
+## What the enriched categories have in common
+
+```{r hg-shared, results="asis"}
+sig_sets <- lapply(seq_len(nrow(dge_rows)), function(i) {
+  d <- read_hg(dge_rows$comparisonID[i], "any"); if (is.null(d)) return(character(0))
+  d$cat_id[!is.na(d$padj) & d$padj < padj_cut] })
+names(sig_sets) <- dge_rows$comparison
+n_sig <- lengths(sig_sets)
+both <- intersect(sig_sets[["Neuron_Ctrl_vs_nonNeuron_Ctrl"]], sig_sets[["Neuron_AhrAgo_vs_nonNeuron_AhrAgo"]])
+cat(sprintf("<p>Categories enriched among all significant genes, per comparison: %s. Of the %d categories enriched in the baseline cell-type comparison, %d are also enriched in the cell-type comparison under the agonist: the neuronal versus non-neuronal difference dominates the categories and is largely the same in both treatment arms.</p>\n",
+  paste(sprintf("%s %d", names(n_sig), n_sig), collapse = ", "),
+  length(sig_sets[["Neuron_Ctrl_vs_nonNeuron_Ctrl"]]), length(both)))
+```
