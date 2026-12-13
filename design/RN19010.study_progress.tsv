@@ -4,3 +4,4 @@ S6	done	2026-12-13	66495174,66495325,66496136	html_local/04_pathway_tf_activity;
 S7	done	2026-12-13	66496884	Report amendment-pathway-tf-activity	19c3a55	dated amendment for the S6 tab
 S9	open					delivery to the lab outputs folder not yet run
 S1	done	2026-12-13		claude_skills/bulkRNAseq-run-GEO-bulkRNAseq-study	8ba6c67	module set extended; no compute
+S1	done	2026-12-13		scripts_slurm/stage_commit_RN19010.sh	4d23d4d	fixes the ledger id of 8ba6c67
