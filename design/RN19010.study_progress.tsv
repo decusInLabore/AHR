@@ -1,0 +1,6 @@
+stage	status	date	slurm_jobs	outputs	commit	note
+S0-S5,S7,S8	done	2026-12-13	see workdir/logs	html_local/01_main_analysis; html_local/02_coverage_plots; bioLOGIC RN19010 tabs Main_Analysis, Coverage_Plots, MultiQC, GitHub_Repo; deck	7d9b281	history squashed into one commit after the repository clean-up (analyst-approved)
+S6	done	2026-12-13	66495174,66495325,66496136	html_local/04_pathway_tf_activity; tab Pathway_TF_Activity	12ee71f	PROGENy, TF activity and book render jobs listed
+S7	done	2026-12-13	66496884	Report amendment-pathway-tf-activity	19c3a55	dated amendment for the S6 tab
+S9	open					delivery to the lab outputs folder not yet run
+S1	done	2026-12-13		claude_skills/bulkRNAseq-run-GEO-bulkRNAseq-study	257e636	module set extended; no compute

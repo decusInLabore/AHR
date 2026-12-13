@@ -1,0 +1,44 @@
+## RN19010 study record (filled retrospectively on 2026-12-13 from the analyst's answers in the project
+## conversation; the study was run before this bracket module existed).
+study_record_version: 1
+answered_by: Stefan Boeing
+answered_on: 2026-12-12
+geo:
+  accessions: [GSE140292]
+  superseries: GSE140293
+  publication_doi: 10.1038/s41586-020-1975-8
+project:
+  id: RN19010
+  folder: <project>
+  lab: Pachnis lab
+  scientist: Yuuki Obata
+  analyst: Stefan Boeing
+repo:
+  url: github.com/decusInLabore/AHR
+  visibility: public
+  status: new
+  folder: <project>/scripts/AHR
+  push_auth: ssh
+reference:
+  organism: mouse
+  source: Ensembl
+  release: 116
+  assembly: GRCm39
+template_project: earlier BABS bulk RNA-seq module set (read-only)
+design:
+  factors: [f_CellType, f_Treatment]
+  groups: [Neuron_AhrAgo, Neuron_Ctrl, nonNeuron_AhrAgo, nonNeuron_Ctrl]
+  comparisons:
+    - comp_1: Neuron_AhrAgo_vs_Neuron_Ctrl
+    - comp_2: nonNeuron_AhrAgo_vs_nonNeuron_Ctrl
+    - comp_3: Neuron_Ctrl_vs_nonNeuron_Ctrl
+    - comp_4: Neuron_AhrAgo_vs_nonNeuron_AhrAgo
+  lrts: [LRT_CellType, LRT_Treatment]
+stages:
+  coverage: {run: yes, addon: A_pathway_activation, genes_of_interest: [Ahr, Cyp1a1, Ahrr, Cyp1b1, Tiparp, Kcnj12, Gapdh, Elavl4, Sox10]}
+  programs: {run: yes, tfs_of_interest: [Ahr, Ahrr, Arnt, Nfe2l2]}
+  website: {run: yes, access: public}
+  deck: {run: yes}
+  delivery: {run: later, outputs_folder: none}
+thresholds:
+  padj: 0.05

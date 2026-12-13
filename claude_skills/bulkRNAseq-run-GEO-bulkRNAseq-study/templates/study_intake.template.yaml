@@ -1,0 +1,52 @@
+## Study record of a GEO bulk RNA-seq study (skill bulkRNAseq-run-GEO-bulkRNAseq-study, stage S0).
+## Save as design/<id>.study_intake.yaml in the project repository. Tracked: NO credentials, hosts, ports, DB users,
+## password-file paths or login nodes here - those live only in the git-ignored config/local_connection.json.
+## Every answer comes from the analyst; record who answered and when.
+study_record_version: 1
+answered_by: <analyst name>
+answered_on: <YYYY-MM-DD>
+geo:
+  accessions: [<GSE...>]          # SubSeries if the GSE is a SuperSeries (confirm which)
+  superseries: <GSE... or none>
+  publication_doi: <doi or none>
+project:
+  id: <project id>                 # file names, runners, bioLOGIC experiment code
+  folder: <canonical project folder>
+  lab: <lab>
+  scientist: <scientist>
+  analyst: <analyst>
+repo:
+  url: <github.com/<owner>/<repo>>
+  visibility: <public|private>
+  status: <new|existing>
+  folder: <project folder>/scripts/<repo>
+  push_auth: <ssh|token>           # test once in S1
+reference:
+  organism: <mouse|human|...>
+  source: Ensembl
+  release: <e.g. 116>
+  assembly: <e.g. GRCm39>
+template_project: <repository whose claude_skills are ported (read-only)>
+design:                            # proposed in S2 from GEO, confirmed by the analyst there
+  factors: [<f_...>]
+  groups: [<group names>]
+  comparisons: [<comp_1: A_vs_B>]
+  lrts: [<LRT_...>]
+stages:
+  coverage:
+    run: <yes|no>
+    genes_of_interest: [<symbol: cited reason>]
+    addon: <A_pathway_activation|B_knockout_efficiency|none>
+  programs:
+    run: <yes|no>
+    tfs_of_interest: [<symbols>]
+  website:
+    run: <yes|no>
+    access: <public|lab>
+  deck:
+    run: <yes|no>
+  delivery:
+    run: <yes|no|later>
+    outputs_folder: <lab outputs folder or none>
+thresholds:
+  padj: 0.05                       # no fold-change cut-off unless the analyst sets one

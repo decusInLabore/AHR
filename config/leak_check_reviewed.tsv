@@ -1,0 +1,6 @@
+path	hit_count	reason	reviewed_by	reviewed_on
+analysis/01_main_analysis/rn19010.report.style.css	1	digits inside base64-embedded font data	agent review (rule from analyst session)	2026-12-13
+analysis/02_coverage_plots/rn19010.report.style.css	1	digits inside base64-embedded font data	agent review (rule from analyst session)	2026-12-13
+analysis/04_pathway_tf_activity/rn19010.report.style.css	1	digits inside base64-embedded font data	agent review (rule from analyst session)	2026-12-13
+claude_skills/general-html-report-style/style/rn19010.report.style.css	1	digits inside base64-embedded font data	agent review (rule from analyst session)	2026-12-13
+analysis/04_pathway_tf_activity/renv.lock	2	digits inside an R package author ORCID (DESCRIPTION field)	agent review (rule from analyst session)	2026-12-13
