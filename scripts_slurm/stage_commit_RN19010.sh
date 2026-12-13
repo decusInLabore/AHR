@@ -3,8 +3,9 @@
 ## (skill bulkRNAseq-run-GEO-bulkRNAseq-study). Run from the repository root:
 ##   STAGE=S4 STATUS=done SUMMARY="main analysis book rendered, check PASS" JOBS="123,124" \
 ##   OUTPUTS="html_local/01_main_analysis" NOTE="" PROJECT_ID=<id> bash scripts_slurm/stage_commit_<id>.sh
-## Steps: restore the colour sheet, ledger row, forbidden-path guard, leak check (reviewed hits from
-## config/leak_check_reviewed.tsv are accepted only with an identical hit count), commit, push.
+## Steps: restore the colour sheet, forbidden-path + notebook guard, leak check (reviewed hits from
+## config/leak_check_reviewed.tsv are accepted only with an identical hit count), stage commit, ledger row
+## (design/<id>.study_progress.tsv) in a second commit naming the stage commit, push. A stop leaves no ledger row.
 ## Prints file names and counts only. Exit 0 = pushed; 1 = stopped (reason printed).
 set -uo pipefail
 : "${STAGE:?STAGE=S0..S10}"; : "${SUMMARY:?SUMMARY=one line}"; : "${PROJECT_ID:?PROJECT_ID=<id>}"
@@ -18,10 +19,6 @@ REVIEWED=config/leak_check_reviewed.tsv
 # 1 renders may rewrite the quoting of the colour sheet
 git ls-files --error-unmatch design/sample.name.and.group.colors.csv >/dev/null 2>&1 && \
   git checkout -- design/sample.name.and.group.colors.csv
-
-# 2 ledger row (commit column filled after the commit)
-[ -f "$LEDGER" ] || printf 'stage\tstatus\tdate\tslurm_jobs\toutputs\tcommit\tnote\n' > "$LEDGER"
-printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$STAGE" "$STATUS" "$(date +%F)" "$JOBS" "$OUTPUTS" "pending" "$NOTE" >> "$LEDGER"
 
 # 3 stage everything, then refuse forbidden paths
 git add -A
@@ -48,17 +45,16 @@ if [ $RC -ne 0 ]; then
   echo "leak check: only reviewed hits ($(echo "$HITS" | grep -c .) file:count pairs)"
 else echo "leak check: CLEAN"; fi
 
-# 5 commit, fill the commit id into the ledger, amend, push
+# 5 commit the stage, then record its id in the ledger with a second, ledger-only commit
+#   (a commit cannot contain its own id, so the ledger row names the stage commit, not itself)
 git commit -q -m "[${PROJECT_ID}][${STAGE}] ${SUMMARY}" || { echo "STOP: nothing to commit"; exit 1; }
 SHA=$(git rev-parse --short HEAD)
-python3 - "$LEDGER" "$SHA" <<'P'
-import sys; p, sha = sys.argv[1:]
-L = open(p).read().splitlines(); r = L[-1].split("\t")
-if r[5] == "pending": r[5] = sha; L[-1] = "\t".join(r)
-open(p, "w").write("\n".join(L) + "\n")
-P
-git add "$LEDGER"; git commit -q --amend --no-edit
-echo "committed $(git rev-parse --short HEAD): [${PROJECT_ID}][${STAGE}] ${SUMMARY}"
+[ -f "$LEDGER" ] || printf 'stage	status	date	slurm_jobs	outputs	commit	note
+' > "$LEDGER"
+printf '%s	%s	%s	%s	%s	%s	%s
+' "$STAGE" "$STATUS" "$(date +%F)" "$JOBS" "$OUTPUTS" "$SHA" "$NOTE" >> "$LEDGER"
+git add "$LEDGER"; git commit -q -m "[${PROJECT_ID}][${STAGE}] ledger: stage commit ${SHA}"
+echo "committed ${SHA}: [${PROJECT_ID}][${STAGE}] ${SUMMARY} (+ ledger $(git rev-parse --short HEAD))"
 if [ "$PUSH" = "1" ]; then
   git push -q origin HEAD 2>&1 | tail -2; [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "STOP: push failed - report, do not force"; exit 1; }
   echo "pushed to $(git remote get-url origin | sed -E 's#^(git@|https://)##')"

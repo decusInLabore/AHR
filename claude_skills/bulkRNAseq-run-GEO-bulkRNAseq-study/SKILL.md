@@ -115,11 +115,16 @@ Order constraints that cross leaders:
 At the end of each stage run `templates/stage_commit.sh` from the repository root (copy it to
 `scripts_slurm/stage_commit_<id>.sh` in S1). It
 
-1. appends a row to `design/<id>.study_progress.tsv` (stage, status, date, Slurm job ids, books / URLs, commit),
+1. restores the colour sheet (`git checkout`), stages everything and refuses rendered output, data, notebooks
+   with outputs, `config/local_connection.json`, `*.bundle` and private notes,
 2. runs `claude_skills/general-create-project-conventions/templates/leak_check.sh` (files, staged changes, history,
-   images; pattern and connection values from the git-ignored local config) and stops on any hit,
-3. refuses to stage rendered output, data, `config/local_connection.json`, `*.bundle`, private notes,
-4. commits with the message `[<id>][S<n>] <stage>: <one-line summary>` and pushes to the remote of the intake.
+   commit messages, images; pattern and connection values from the git-ignored local config),
+3. accepts only hits listed in `config/leak_check_reviewed.tsv` with the same file and hit count (tracked; reason
+   per row, never the matched text); any other hit stops the run,
+4. commits with the message `[<id>][S<n>] <one-line summary>`,
+5. appends a row to `design/<id>.study_progress.tsv` (stage, status, date, Slurm job ids, outputs / URLs, the id of
+   the stage commit, note) in a second commit `[<id>][S<n>] ledger: stage commit <sha>` (a commit cannot carry its
+   own id), and pushes both to the remote of the intake. A stopped run leaves no ledger row and nothing staged.
 
 Leak-check hits are reviewed, not suppressed: a hit inside an image, a lock file or base64 CSS may be a false
 positive (state why in the ledger `note`); anything else is removed before the commit. Push failures stop the
