@@ -186,3 +186,29 @@ bl_report_modules <- function(cfg) {
                           before = "<p><strong>Gene-level views</strong></p>", list_item = li)
   }
 }
+
+## ---- Report text: dated amendments (analysis added after the first release of the Report) ---------------
+## settings: biologic.website.amendments = [{id, date (YYYY-MM-DD), title, html, tab (optional)}]. Each becomes
+## '<p data-section="amendment-<id>"><strong>Amendment <date>: <title></strong></p><p><html> ...</p>' appended
+## at the END of the Report text (after "Please note"), in settings order; re-runs replace an amendment with the
+## same id, nothing else is touched. `html` must be ONE paragraph body (no </p>; use <br> for breaks).
+## Called by STEP=report_amendment, only after the analyst approved the wording (DB write).
+bl_report_amendment_paragraph <- function(cfg, a) {
+  if (grepl("</?p[ >]", a$html)) stop("amendment ", a$id, ": html must not contain <p> tags (one paragraph only)")
+  link <- if (!is.null(a$tab) && nzchar(a$tab))
+    sprintf(' Open the <a href="%s/mdata/%s/html/%s">%s</a> tab.', cfg$w$site_url, cfg$project_id, a$tab, sub("\\.html$", "", a$tab)) else ""
+  paste0(sprintf('<p data-section="amendment-%s"><strong>Amendment %s: %s</strong></p>', a$id, a$date, a$title),
+         '<p>', a$html, link, '</p>')
+}
+bl_report_amendments <- function(cfg) {
+  am <- cfg$w$amendments
+  if (!length(am)) { message("no biologic.website.amendments in the settings record"); return(invisible(NULL)) }
+  if (is.data.frame(am)) am <- split(am, seq_len(nrow(am)))
+  for (a in am) {
+    a <- as.list(a)
+    if (!grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", a$date)) stop("amendment ", a$id, ": date must be YYYY-MM-DD")
+    if (!is.null(a$tab) && nzchar(a$tab) && !a$tab %in% cfg$w$tabs) stop(a$tab, " is not in biologic.website.tabs")
+    bl_report_set_section(cfg, paste0("amendment-", a$id), bl_report_amendment_paragraph(cfg, a),
+                          before = "<!-- append-at-end -->")
+  }
+}

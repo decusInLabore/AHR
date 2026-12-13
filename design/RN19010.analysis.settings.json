@@ -200,7 +200,16 @@
       "result_table_download": {
         "required": true,
         "note": "RN19010.result.table.xlsx offered for download in the Report text via STEP=report_result_table (analyst 2026-12-12)."
-      }
+      },
+      "amendments": [
+        {
+          "id": "pathway-tf-activity",
+          "date": "2026-12-13",
+          "title": "Pathway and TF activity analysis",
+          "tab": "Pathway_TF_Activity.html",
+          "html": "Pathway and transcription-factor (TF) activity analysis added as a new tab. Activities were inferred with decoupleR from the DESeq2 Wald statistics of comp_1 to comp_4: PROGENy (14 signalling pathways, multivariate linear model) and CollecTRI TF regulons (univariate linear model; DoRothEA A-C as a cross-check); Benjamini-Hochberg per comparison, padj &lt; 0.05.<br>Significant TFs (CollecTRI): comp_1 Neuron_AhrAgo_vs_Neuron_Ctrl 6, comp_2 nonNeuron_AhrAgo_vs_nonNeuron_Ctrl 53, comp_3 Neuron_Ctrl_vs_nonNeuron_Ctrl 264, comp_4 Neuron_AhrAgo_vs_nonNeuron_AhrAgo 246. In neurons the agonist raises the activity of the Ahr regulon (score 3.77, padj 0.027) and of Ahrr (3.76, padj 0.027), without a change of Ahr mRNA; DoRothEA does not confirm Ahr in comp_1. PROGENy: EGFR lower in comp_1 (-3.13); JAK-STAT, TNFa, p53 and VEGF higher and NFkB lower in comp_2.<br>Code: github.com/decusInLabore/AHR, folder analysis/04_pathway_tf_activity."
+        }
+      ]
     }
   },
   "reporting": {

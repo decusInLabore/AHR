@@ -33,6 +33,8 @@ if (STEP == "build") {
   bl_report_modules(cfg)                        # one intro section per module tab (coverage book)
 } else if (STEP == "report_presentation") {
   bl_report_presentation(cfg)                   # slideshow pointer + pptx/pdf download
+} else if (STEP == "report_amendment") {
+  bl_report_amendments(cfg)                     # dated amendment sections at the end of the Report text
 } else if (STEP == "report_result_table") {
   bl_report_result_table(cfg)                   # Report text section linking the workbook (after web_deploy.py)
 } else if (STEP == "upload") {

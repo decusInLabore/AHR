@@ -6,7 +6,7 @@
 #SBATCH --time=03:00:00
 #SBATCH --output=/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010/workdir/logs/%x.%j.out
 # bioLOGIC website of RN19010 (skill bulkRNAseq-main-build-biologic-website).
-# STEP=build | result_table | upload | replace | report_result_table | report_modules | report_presentation | verify_r
+# STEP=build | result_table | upload | replace | report_result_table | report_modules | report_presentation | report_amendment | verify_r
 # PROJECT_ID, REPO and BOOK must reach the container: the driver reads them with Sys.getenv().
 set -euo pipefail
 PROJECT=/nemo/stp/babs/working/boeings/Projects/pachnisv/yuuki.obata/694_bulkRNAseq_enteric_neurons_wt_vs_ahr_ko_RN19010

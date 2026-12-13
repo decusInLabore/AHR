@@ -172,6 +172,16 @@ the design, gene of interest found) and `python check_links.py live ...` (as a S
 pages and `/<id>/report`). Private experiments may answer links of non-logged-in requests with a redirect to the
 login page - record the codes, then check a few links in a logged-in browser.
 
+
+#### Amendments to a released Report (analyst 2026-12-13)
+Any analysis added after the Report text was first released (a new tab, a new chapter set) is announced in
+addition to its module section by a dated **amendment** at the end of the Report text: settings
+`biologic.website.amendments = [{id, date, title, tab, html}]` (html = one paragraph body; numbers read from the
+result tables; name the repo folder), then, after the analyst approved the wording,
+`STEP=report_amendment sbatch run_biologic_website_<id>.sh` (`bl_report_amendments` -> section
+`data-section="amendment-<id>"`, previous content saved + logged as undo). Verify anonymously on the live Report
+page (HTTP 200, heading present, no login strings). Example: RN19010 `amendment-pathway-tf-activity`.
+
 ## Table and column contract (what the viewer parses)
 
 | table | key columns |
